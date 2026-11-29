@@ -1,0 +1,18 @@
+# Repository hanya berisi kode program. Dokumen TA, zip, dan script lain di
+# folder ini sengaja TIDAK ikut (abaikan semua, lalu izinkan yang perlu).
+/*
+!/.gitignore
+!/.gitattributes
+!/.dockerignore
+!/Dockerfile
+!/README.md
+!/pos-backend/
+!/pos_app_full/
+
+# Rahasia & sampah
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+venv/

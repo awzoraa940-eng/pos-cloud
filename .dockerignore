@@ -1,0 +1,7 @@
+*
+!pos-backend/
+pos-backend/.env
+pos-backend/.env.*
+pos-backend/venv/
+pos-backend/migrations/
+**/__pycache__

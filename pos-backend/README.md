@@ -1,0 +1,213 @@
+# Backend — Sistem Informasi POS Berbasis Cloud + CRM
+
+Backend REST API untuk Tugas Akhir (CD 4 - Implementasi).
+Studi kasus: **Coffee Shop**. Stack: **Flask (Python) + MySQL**.
+
+---
+
+## 1. Persiapan MySQL
+
+**Rekomendasi: Laragon** (gratis, ringan) — http
+Langkah:
+1. Install Laragon/XAMPP, lalu **Start All** (jalankan Apache + MySQL).
+2. Buka **phpMyAdmin** (biasanya http://localhost/phpmyadmin).
+3. Buka tab **Import**, pilih file `schema.sql`, klik **Go/Kirim**.
+   - Ini otomatis membuat database `pos_cloud` beserta tabel & data awal.
+
+> Default Laragon/XAMPP: user = `root`, password = *(kosong)*.
+
+---
+
+## 2. Persiapan Backend (Python)
+
+Pastikan **Python 3.10+** terpasang. Lalu di folder ini:
+
+```bash
+# (opsional) buat virtual environment
+python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # Mac/Linux
+
+# install dependensi
+pip install -r requirements.txt
+```
+
+Salin konfigurasi:
+
+```bash
+copy .env.example .env          # Windows
+# cp .env.example .env          # Mac/Linux
+```
+
+Buka `.env`, sesuaikan bila perlu (umumnya cukup biarkan default untuk Laragon/XAMPP).
+Ganti `SECRET_KEY` dengan teks acak Anda sendiri.
+
+---
+
+## 3. Membuat Akun Demo
+
+```bash
+python seed.py
+```
+
+Akun yang dibuat:
+
+| Peran   | Email                | Password    | Cabang             |
+|---------|----------------------|-------------|--------------------|
+| Pemilik | pemilik@coffee.com   | pemilik123  | (semua cabang)     |
+| Kasir   | kasir@coffee.com     | kasir123    | Cabang 1 - Pusat   |
+| Kasir   | kasir2@coffee.com    | kasir123    | Cabang 2 - Utara   |
+| Kasir   | kasir3@coffee.com    | kasir123    | Cabang 3 - Selatan |
+| Kasir   | kasir4@coffee.com    | kasir123    | Cabang 4 - Timur   |
+| Kasir   | kasir5@coffee.com    | kasir123    | Cabang 5 - Barat   |
+
+### Fitur Multi-Cabang
+
+Struktur: **Pemilik (1) ──< Cabang (N) ──< Kasir (N)**.
+
+- Setiap akun kasir terhubung ke satu cabang. Transaksi yang dibuat kasir
+  otomatis tercatat ke cabangnya.
+- Pemilik memantau semua cabangnya: pendapatan per cabang, penjualan per kasir,
+  dan daftar transaksi. Pemilik juga bisa membuat, menonaktifkan, mereset
+  password, atau memindahkan akun kasir.
+- Kasir hanya bisa melihat transaksi cabangnya sendiri.
+
+**Sudah punya database lama?** Jangan import ulang `schema.sql` (data akan
+terhapus). Import `migrations/001_multi_cabang.sql` lewat phpMyAdmin, lalu
+jalankan `python seed.py`. Transaksi lama dipindahkan ke "Cabang 1 - Pusat".
+
+Endpoint baru:
+
+| Method | Endpoint                                   | Keterangan                                   |
+|--------|--------------------------------------------|----------------------------------------------|
+| GET    | `/branches`                                | Daftar cabang milik pemilik                  |
+| POST   | `/branches`                                | Tambah cabang `{name, address, phone}`       |
+| PUT    | `/branches/<id>`                           | Ubah cabang                                  |
+| DELETE | `/branches/<id>`                           | Hapus cabang (hanya jika belum ada transaksi/kasir) |
+| GET    | `/branches/<id>/cashiers`                  | Kasir di cabang + penjualan hari ini         |
+| POST   | `/branches/<id>/cashiers`                  | Buat akun kasir `{name, email, password}`    |
+| PUT    | `/branches/<id>/cashiers/<user_id>`        | `{name, password, is_active, branch_id}`     |
+| GET    | `/reports/branches?date=`                  | Ringkasan pendapatan semua cabang            |
+| GET    | `/reports/daily?branch_id=&date=`          | Laporan harian (gabungan / per cabang)       |
+| GET    | `/orders?branch_id=&user_id=&date=`        | Daftar transaksi untuk pemantauan            |
+
+---
+
+## 4. Menjalankan Server
+
+```bash
+python run.py
+```
+
+Server berjalan di `http://localhost:5000`.
+Cek dengan membuka `http://localhost:5000/health` → harus muncul `{"status":"ok"}`.
+
+> Agar bisa diakses dari HP (aplikasi Flutter) di jaringan WiFi yang sama,
+> gunakan IP laptop Anda, mis. `http://192.168.1.10:5000`.
+
+---
+
+## 5. Daftar Endpoint
+
+| Modul       | Method | Endpoint                        | Akses    |
+|-------------|--------|---------------------------------|----------|
+| Auth        | POST   | /auth/register                  | publik   |
+| Auth        | POST   | /auth/login                     | publik   |
+| Menu        | GET    | /menu                           | login    |
+| Menu        | GET    | /menu/{id}                      | login    |
+| Menu        | POST   | /menu                           | pemilik  |
+| Menu        | PUT    | /menu/{id}                      | pemilik  |
+| Menu        | DELETE | /menu/{id}                      | pemilik  |
+| Inventori   | GET    | /inventory                      | login    |
+| Inventori   | PUT    | /inventory/{id}                 | pemilik  |
+| Inventori   | GET    | /inventory/alerts               | login    |
+| CRM         | GET    | /customers                      | login    |
+| CRM         | POST   | /customers                      | login    |
+| CRM         | GET    | /customers/{id}                 | login    |
+| CRM         | GET    | /customers/{id}/points          | login    |
+| CRM         | GET    | /customers/{id}/history         | login    |
+| Pesanan     | POST   | /orders                         | login    |
+| Pesanan     | GET    | /orders/{id}                    | login    |
+| Pesanan     | POST   | /orders/{id}/cancel             | login    |
+| Pembayaran  | POST   | /payments                       | login    |
+| Pembayaran  | GET    | /payments/{order_id}/receipt    | login    |
+| Laporan     | GET    | /reports/daily                  | pemilik  |
+| Laporan     | GET    | /reports/profit                 | pemilik  |
+
+Sertakan token pada header endpoint yang butuh login:
+`Authorization: Bearer <token-dari-login>`
+
+---
+
+## 6. Contoh Alur Pengujian (pakai Postman / Thunder Client)
+
+**a. Login**
+```
+POST /auth/login
+{ "email": "kasir@coffee.com", "password": "kasir123" }
+```
+Salin `token` dari respons.
+
+**b. Buat pesanan** (header: Authorization: Bearer <token>)
+```
+POST /orders
+{
+  "customer_id": 1,
+  "items": [
+    { "menu_id": 1, "qty": 1 },
+    { "menu_id": 2, "qty": 1 },
+    { "menu_id": 3, "qty": 1 },
+    { "menu_id": 4, "qty": 1 }
+  ]
+}
+```
+Respons: total = 72000 (sesuai contoh CD 4.6).
+
+**c. Bayar**
+```
+POST /payments
+{ "order_id": 1, "method": "cash", "amount_paid": 100000 }
+```
+Respons: change = 28000, loyalty_points_added = 72.
+
+**d. Cek poin pelanggan**
+```
+GET /customers/1/points
+```
+
+---
+
+## 7. Catatan Kesesuaian dengan Dokumen
+
+- Perhitungan transaksi mengikuti model matematis **CD 4.6** (S, T, K, L, R, COGS, G).
+- Perhitungan dilakukan **di sisi server** (CD 4.3) untuk mencegah manipulasi klien.
+- Struktur tabel sesuai **CD 4.2** (Class Diagram & ERD Bab 3).
+- Endpoint sesuai **Tabel 4.3**.
+- Modul CRM (poin loyalitas) sesuai **CD 4.5**.
+
+> Pengurangan stok pada prototipe ini bersifat representatif. Untuk perhitungan
+> COGS berbasis resep (RecipeItem), modul resep dapat ditambahkan pada
+> pengembangan lanjutan.
+
+---
+
+## Deploy ke Cloud
+
+Backend sudah siap dijalankan di layanan cloud (Railway, Render, VPS, dll).
+
+1. Upload folder `pos-backend` (atau hubungkan repo GitHub). File `Procfile`
+   menjalankan server produksi: `gunicorn run:app`.
+2. Buat database MySQL di layanan cloud, lalu isi **Environment Variables**:
+   - `DATABASE_URL` = `mysql://user:password@host:port/nama_db` (dari penyedia DB)
+   - `SECRET_KEY`   = teks acak panjang (wajib; server menolak start bila masih default)
+   - `FLASK_ENV`    = `production`
+3. Buat tabel & akun awal (sekali saja, dari laptop dengan `DATABASE_URL` cloud
+   di `.env`, atau dari console layanan cloud):
+   ```bash
+   python init_db.py
+   python seed.py
+   ```
+4. Build APK yang mengarah ke server cloud (di folder `pos_app_full`):
+   ```bash
+   flutter build apk --release --dart-define=API_URL=https://domain-backend-anda
+   ```
