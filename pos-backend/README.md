@@ -72,9 +72,20 @@ Struktur: **Pemilik (1) ──< Cabang (N) ──< Kasir (N)**.
   password, atau memindahkan akun kasir.
 - Kasir hanya bisa melihat transaksi cabangnya sendiri.
 
+- **Menu & stok bahan baku milik masing-masing cabang.** Kasir hanya melihat
+  dan memesan menu cabangnya. Pemilik mengelola menu & stok tiap cabang; saat
+  menambah cabang, menu & stok bisa disalin dari cabang lain (usaha sejenis)
+  atau dimulai kosong (usaha berbeda jenis).
+
 **Sudah punya database lama?** Jangan import ulang `schema.sql` (data akan
-terhapus). Import `migrations/001_multi_cabang.sql` lewat phpMyAdmin, lalu
-jalankan `python seed.py`. Transaksi lama dipindahkan ke "Cabang 1 - Pusat".
+terhapus). Jalankan migrasi yang belum pernah dijalankan, berurutan:
+```bash
+python migrate.py migrations/001_multi_cabang.sql       # bila belum multi-cabang
+python migrate.py migrations/002_menu_stok_per_cabang.sql
+python seed.py
+```
+Transaksi lama dipindahkan ke "Cabang 1 - Pusat"; menu & stok lama disalin ke
+setiap cabang.
 
 Endpoint baru:
 
