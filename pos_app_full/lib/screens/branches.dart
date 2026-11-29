@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/api.dart';
 import '../theme.dart';
 
@@ -218,9 +219,17 @@ class _BranchesTabState extends State<BranchesTab> {
                     ),
                     title: Text(b["name"],
                         style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(
-                        "${b["num_orders"]} transaksi · ${b["active_cashiers"]} kasir aktif"
-                        "${b["last_transaction"] != null ? " · terakhir ${_time(b["last_transaction"])}" : ""}"),
+                    subtitle: Text.rich(TextSpan(children: [
+                      TextSpan(
+                          text: "${b["num_orders"]} transaksi · ${b["active_cashiers"]} kasir aktif"
+                              "${b["last_transaction"] != null ? " · terakhir ${_time(b["last_transaction"])}" : ""}"),
+                      if ((b["pending_cashiers"] ?? 0) > 0)
+                        TextSpan(
+                            text: "\n${b["pending_cashiers"]} kasir menunggu persetujuan",
+                            style: const TextStyle(
+                                color: Colors.orange,
+                                fontWeight: FontWeight.bold)),
+                    ])),
                     trailing: Text(
                         rupiah(num.parse(b["revenue"].toString())),
                         style: const TextStyle(
@@ -257,6 +266,7 @@ class BranchDetailScreen extends StatefulWidget {
 
 class _BranchDetailScreenState extends State<BranchDetailScreen> {
   late String _name = widget.name;
+  String? _joinCode; // kode cabang untuk pendaftaran kasir
   Map<String, dynamic>? _report;
   List<dynamic> _cashiers = [];
   List<dynamic> _orders = [];
@@ -276,12 +286,14 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
         Api.dailyReport(branchId: widget.branchId),
         Api.getCashiers(widget.branchId),
         Api.getOrders(branchId: widget.branchId, userId: _filterCashier),
+        Api.getBranch(widget.branchId),
       ]);
       if (!mounted) return;
       setState(() {
         _report = res[0] as Map<String, dynamic>;
         _cashiers = res[1] as List;
         _orders = res[2] as List;
+        _joinCode = (res[3] as Map)["join_code"];
         _error = null;
         _loading = false;
       });
@@ -348,6 +360,96 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
         () => Api.updateCashier(
             widget.branchId, k["id"], {"branch_id": target}),
         "Kasir dipindahkan");
+  }
+
+  Future<void> _regenerateCode() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Ganti kode cabang?"),
+        content: const Text("Kode lama langsung tidak bisa dipakai untuk "
+            "mendaftar. Kasir yang sudah terdaftar tidak terpengaruh."),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text("Batal")),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text("Ganti")),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await _run(() async {
+      final c = await Api.regenerateJoinCode(widget.branchId);
+      if (mounted) setState(() => _joinCode = c);
+    }, "Kode cabang diganti");
+  }
+
+  Future<void> _rejectCashier(Map k) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Tolak pendaftaran?"),
+        content: Text("Pendaftaran ${k["name"]} (${k["email"]}) akan dihapus."),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text("Batal")),
+          FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text("Tolak")),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await _run(() => Api.rejectCashier(widget.branchId, k["id"]),
+        "Pendaftaran ditolak");
+  }
+
+  Widget _joinCodeCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Row(
+          children: [
+            const Icon(Icons.vpn_key, color: AppColors.blueBottom),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text("Kode cabang untuk kasir baru",
+                      style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  SelectableText(_joinCode ?? "-",
+                      style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 2)),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: "Salin kode",
+              icon: const Icon(Icons.copy),
+              onPressed: _joinCode == null
+                  ? null
+                  : () {
+                      Clipboard.setData(ClipboardData(text: _joinCode!));
+                      showSnack(context,
+                          "Kode disalin. Bagikan ke kasir, lalu setujui pendaftarannya di sini.");
+                    },
+            ),
+            IconButton(
+              tooltip: "Ganti kode",
+              icon: const Icon(Icons.refresh),
+              onPressed: _regenerateCode,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _editBranch() async {
@@ -455,16 +557,64 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
         const SizedBox(height: 16),
 
         // ---------- Akun kasir ----------
+        _joinCodeCard(),
+        const SizedBox(height: 12),
         Text("Akun Kasir (${_cashiers.length})",
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         const SizedBox(height: 8),
         if (_cashiers.isEmpty)
           const Padding(
             padding: EdgeInsets.all(12),
-            child: Text("Belum ada kasir. Tekan \"Tambah Kasir\"."),
+            child: Text("Belum ada kasir. Tekan \"Tambah Kasir\", atau "
+                "bagikan kode cabang di atas ke kasir."),
           ),
         ..._cashiers.map((k) {
           final active = k["is_active"] == 1 || k["is_active"] == true;
+          final pending = k["is_pending"] == 1 || k["is_pending"] == true;
+          if (pending) {
+            return Card(
+              color: Colors.orange.shade50,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 8, 8),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Colors.orange,
+                        foregroundColor: Colors.white,
+                        child: Icon(Icons.hourglass_top),
+                      ),
+                      title: Text(k["name"]),
+                      subtitle: Text("${k["email"]}\n"
+                          "Mendaftar dengan kode cabang · menunggu persetujuan"),
+                      isThreeLine: true,
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => _rejectCashier(k),
+                          style:
+                              TextButton.styleFrom(foregroundColor: Colors.red),
+                          child: const Text("Tolak"),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.icon(
+                          onPressed: () => _run(
+                              () => Api.approveCashier(widget.branchId, k["id"]),
+                              "${k["name"]} disetujui dan sudah bisa login"),
+                          style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.green),
+                          icon: const Icon(Icons.check),
+                          label: const Text("Setujui"),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
           return Card(
             child: ListTile(
               leading: CircleAvatar(

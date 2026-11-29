@@ -66,7 +66,9 @@ def per_branch():
         " COALESCE(SUM(o.total),0) AS revenue, COUNT(o.id) AS num_orders, "
         " MAX(o.order_time) AS last_transaction, "
         " (SELECT COUNT(*) FROM users k WHERE k.branch_id=b.id AND k.role='kasir' "
-        "    AND k.is_active=1) AS active_cashiers "
+        "    AND k.is_active=1) AS active_cashiers, "
+        " (SELECT COUNT(*) FROM users k WHERE k.branch_id=b.id AND k.role='kasir' "
+        "    AND k.is_pending=1) AS pending_cashiers "
         "FROM branches b "
         f"LEFT JOIN orders o ON o.branch_id = b.id AND o.status='paid' AND {dcond} "
         "WHERE b.owner_id = %s GROUP BY b.id ORDER BY revenue DESC, b.id",

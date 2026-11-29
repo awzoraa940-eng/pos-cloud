@@ -4,6 +4,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..db import query, execute
 from ..auth_utils import create_token
+from ..join_code import find_branch
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -32,6 +33,36 @@ def register():
     return jsonify({"message": "Registrasi berhasil", "user_id": uid}), 201
 
 
+@bp.route("/join", methods=["POST"])
+def join_branch():
+    """Kasir mendaftar sendiri memakai kode cabang dari pemilik.
+
+    Akun dibuat dalam status menunggu persetujuan dan belum bisa login
+    sampai pemilik menyetujuinya di halaman cabang.
+    """
+    d = request.get_json() or {}
+    name = (d.get("name") or "").strip()
+    email = (d.get("email") or "").strip().lower()
+    password = d.get("password") or ""
+    if not all([name, email, password, d.get("join_code")]):
+        return jsonify({"error": "Nama, email, password, dan kode cabang wajib diisi"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Password minimal 6 karakter"}), 400
+    branch = find_branch(d["join_code"])
+    if not branch:
+        return jsonify({"error": "Kode cabang tidak ditemukan. Periksa kembali "
+                                 "kode dari pemilik."}), 404
+    if query("SELECT id FROM users WHERE email=%s", (email,), fetch="one"):
+        return jsonify({"error": "Email sudah terdaftar"}), 409
+    execute(
+        "INSERT INTO users (name, email, password, role, branch_id, is_active, is_pending) "
+        "VALUES (%s,%s,%s,'kasir',%s,0,1)",
+        (name, email, generate_password_hash(password), branch["id"]),
+    )
+    return jsonify({"message": "Pendaftaran terkirim. Tunggu persetujuan pemilik.",
+                    "branch_name": branch["name"]}), 201
+
+
 @bp.route("/login", methods=["POST"])
 def login():
     data = request.get_json() or {}
@@ -44,6 +75,9 @@ def login():
     user = query("SELECT * FROM users WHERE email=%s", (email,), fetch="one")
     if not user or not check_password_hash(user["password"], password):
         return jsonify({"error": "Email atau password salah"}), 401
+    if user.get("is_pending"):
+        return jsonify({"error": "Pendaftaran Anda masih menunggu persetujuan "
+                                 "pemilik cabang"}), 403
     if not user["is_active"]:
         return jsonify({"error": "Akun dinonaktifkan oleh pemilik"}), 403
 

@@ -77,11 +77,20 @@ Struktur: **Pemilik (1) ──< Cabang (N) ──< Kasir (N)**.
   menambah cabang, menu & stok bisa disalin dari cabang lain (usaha sejenis)
   atau dimulai kosong (usaha berbeda jenis).
 
+- **Kode cabang.** Kasir bisa didaftarkan dua cara:
+  1. Pemilik membuat akunnya langsung ("Tambah Kasir"), atau
+  2. Kasir mendaftar sendiri di layar login ("Daftar dengan kode cabang")
+     memakai kode cabang (mis. `AB7K-M2QX`) yang dibagikan pemilik. Akunnya
+     menunggu persetujuan dan baru bisa login setelah pemilik menekan
+     **Setujui** di halaman cabang. Pemilik bisa menolak pendaftaran atau
+     mengganti kode cabang kapan saja (kode lama langsung tidak berlaku).
+
 **Sudah punya database lama?** Jangan import ulang `schema.sql` (data akan
 terhapus). Jalankan migrasi yang belum pernah dijalankan, berurutan:
 ```bash
 python migrate.py migrations/001_multi_cabang.sql       # bila belum multi-cabang
 python migrate.py migrations/002_menu_stok_per_cabang.sql
+python migrate.py migrations/003_kode_cabang.sql
 python seed.py
 ```
 Transaksi lama dipindahkan ke "Cabang 1 - Pusat"; menu & stok lama disalin ke
@@ -98,6 +107,10 @@ Endpoint baru:
 | GET    | `/branches/<id>/cashiers`                  | Kasir di cabang + penjualan hari ini         |
 | POST   | `/branches/<id>/cashiers`                  | Buat akun kasir `{name, email, password}`    |
 | PUT    | `/branches/<id>/cashiers/<user_id>`        | `{name, password, is_active, branch_id}`     |
+| POST   | `/branches/<id>/join-code`                 | Ganti kode cabang                            |
+| POST   | `/branches/<id>/cashiers/<user_id>/approve`| Setujui kasir yang mendaftar dengan kode     |
+| DELETE | `/branches/<id>/cashiers/<user_id>`        | Tolak pendaftaran (hanya yang belum disetujui) |
+| POST   | `/auth/join` (publik)                      | Kasir daftar `{name, email, password, join_code}` |
 | GET    | `/reports/branches?date=`                  | Ringkasan pendapatan semua cabang            |
 | GET    | `/reports/daily?branch_id=&date=`          | Laporan harian (gabungan / per cabang)       |
 | GET    | `/orders?branch_id=&user_id=&date=`        | Daftar transaksi untuk pemantauan            |

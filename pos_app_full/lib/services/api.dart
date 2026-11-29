@@ -37,6 +37,25 @@ class Api {
     throw Exception(data["error"] ?? "Login gagal");
   }
 
+  /// Kasir mendaftar sendiri memakai kode cabang dari pemilik.
+  /// Mengembalikan nama cabang; akun baru menunggu persetujuan pemilik.
+  static Future<String> joinBranch(
+      String name, String email, String password, String code) async {
+    final r = await http.post(
+      Uri.parse("$baseUrl/auth/join"),
+      headers: _headers(auth: false),
+      body: jsonEncode({
+        "name": name,
+        "email": email,
+        "password": password,
+        "join_code": code,
+      }),
+    );
+    final data = jsonDecode(r.body);
+    if (r.statusCode == 201) return data["branch_name"] ?? "";
+    throw Exception(data["error"] ?? "Pendaftaran gagal");
+  }
+
   static void logout() {
     _token = null;
     user = null;
@@ -152,6 +171,23 @@ class Api {
         "phone": phone,
         "copy_from_branch_id": copyFromBranchId,
       }, "Gagal menambah cabang");
+
+  /// Detail cabang, termasuk kode cabang (join_code) untuk pendaftaran kasir.
+  static Future<Map<String, dynamic>> getBranch(int id) async =>
+      Map<String, dynamic>.from(await _get("/branches/$id", "Gagal memuat cabang"));
+
+  /// Ganti kode cabang; kode lama langsung tidak berlaku.
+  static Future<String> regenerateJoinCode(int branchId) async =>
+      (await _send("POST", "/branches/$branchId/join-code", {},
+          "Gagal mengganti kode"))["join_code"];
+
+  static Future<void> approveCashier(int branchId, int userId) async =>
+      await _send("POST", "/branches/$branchId/cashiers/$userId/approve", {},
+          "Gagal menyetujui kasir");
+
+  static Future<void> rejectCashier(int branchId, int userId) async =>
+      await _send("DELETE", "/branches/$branchId/cashiers/$userId", {},
+          "Gagal menolak pendaftaran");
 
   static Future<void> updateBranch(int id, Map<String, dynamic> body) async =>
       await _send("PUT", "/branches/$id", body, "Gagal memperbarui cabang");

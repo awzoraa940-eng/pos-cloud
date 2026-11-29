@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api.dart';
 import '../theme.dart';
 import 'cashier_home.dart';
+import 'join_branch.dart';
 import 'owner_home.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -117,7 +118,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final email = await Navigator.push<String>(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const JoinBranchScreen()));
+                      if (email != null) _email.text = email;
+                    },
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    icon: const Icon(Icons.vpn_key_outlined),
+                    label: const Text("Kasir baru? Daftar dengan kode cabang"),
+                  ),
+                  const SizedBox(height: 8),
                   const Text(
                     "Demo: kasir@coffee.com / kasir123\natau pemilik@coffee.com / pemilik123",
                     textAlign: TextAlign.center,

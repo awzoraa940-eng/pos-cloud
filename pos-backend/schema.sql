@@ -19,6 +19,7 @@ CREATE TABLE users (
     role       ENUM('kasir','pemilik') NOT NULL DEFAULT 'kasir',
     branch_id  INT NULL,                        -- cabang tempat kasir bertugas (NULL utk pemilik)
     is_active  TINYINT(1) NOT NULL DEFAULT 1,   -- pemilik bisa menonaktifkan akun kasir
+    is_pending TINYINT(1) NOT NULL DEFAULT 0,   -- daftar sendiri via kode cabang, menunggu persetujuan
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -32,6 +33,7 @@ CREATE TABLE branches (
     name       VARCHAR(100) NOT NULL,
     address    VARCHAR(255),
     phone      VARCHAR(20),
+    join_code  VARCHAR(12) UNIQUE,              -- kode cabang untuk pendaftaran kasir
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
 );

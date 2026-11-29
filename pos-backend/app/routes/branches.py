@@ -10,6 +10,7 @@ from werkzeug.security import generate_password_hash
 from ..db import query, execute
 from ..auth_utils import token_required, get_owned_branch
 from ..catalog import copy_catalog
+from ..join_code import new_code, ensure_code, pretty
 
 bp = Blueprint("branches", __name__, url_prefix="/branches")
 
@@ -23,13 +24,18 @@ def list_branches():
     """Pemilik: semua cabang miliknya. Kasir: cabangnya sendiri."""
     u = request.user
     if u["role"] == "kasir":
-        rows = query("SELECT * FROM branches WHERE id=%s", (u["branch_id"],))
+        rows = query("SELECT id, name, address, phone FROM branches WHERE id=%s",
+                     (u["branch_id"],))
     else:
         rows = query(
             "SELECT b.*, "
-            " (SELECT COUNT(*) FROM users k WHERE k.branch_id=b.id AND k.role='kasir') "
-            "   AS num_cashiers "
+            " (SELECT COUNT(*) FROM users k WHERE k.branch_id=b.id AND k.role='kasir' "
+            "    AND k.is_pending=0) AS num_cashiers, "
+            " (SELECT COUNT(*) FROM users k WHERE k.branch_id=b.id AND k.role='kasir' "
+            "    AND k.is_pending=1) AS num_pending "
             "FROM branches b WHERE b.owner_id=%s ORDER BY b.id", (u["user_id"],))
+        for r in rows:
+            r["join_code"] = pretty(ensure_code(r))
     return jsonify(rows)
 
 
@@ -48,13 +54,27 @@ def create_branch():
     )
     if src:
         copy_catalog(int(src), bid)
-    return jsonify({"message": "Cabang ditambahkan", "id": bid}), 201
+    code = new_code(bid)
+    return jsonify({"message": "Cabang ditambahkan", "id": bid,
+                    "join_code": pretty(code)}), 201
 
 
 @bp.route("/<int:branch_id>", methods=["GET"])
 @token_required(roles=["pemilik"])
 def get_branch(branch_id):
-    return jsonify(get_owned_branch(branch_id))
+    b = get_owned_branch(branch_id)
+    b["join_code"] = pretty(ensure_code(b))
+    return jsonify(b)
+
+
+@bp.route("/<int:branch_id>/join-code", methods=["POST"])
+@token_required(roles=["pemilik"])
+def regenerate_join_code(branch_id):
+    """Ganti kode cabang (mis. kode tersebar ke orang yang tidak berhak).
+    Kode lama langsung tidak berlaku; akun kasir yang sudah ada tidak terpengaruh."""
+    get_owned_branch(branch_id)
+    return jsonify({"message": "Kode cabang diganti",
+                    "join_code": pretty(new_code(branch_id))})
 
 
 @bp.route("/<int:branch_id>", methods=["PUT"])
@@ -96,14 +116,14 @@ def list_cashiers(branch_id):
     date_cond = "DATE(o.order_time) = %s" if date else "DATE(o.order_time) = CURDATE()"
     params = ([date] if date else []) + [branch_id]
     rows = query(
-        "SELECT u.id, u.name, u.email, u.is_active, u.created_at, "
+        "SELECT u.id, u.name, u.email, u.is_active, u.is_pending, u.created_at, "
         " COALESCE(SUM(o.total),0) AS revenue, COUNT(o.id) AS num_orders, "
         " MAX(o.order_time) AS last_transaction "
         "FROM users u "
         "LEFT JOIN orders o ON o.user_id = u.id AND o.status='paid' "
         f"  AND o.branch_id = u.branch_id AND {date_cond} "
         "WHERE u.branch_id = %s AND u.role = 'kasir' "
-        "GROUP BY u.id ORDER BY u.name", params)
+        "GROUP BY u.id ORDER BY u.is_pending DESC, u.name", params)
     for r in rows:
         r["revenue"] = float(r["revenue"])
     return jsonify(rows)
@@ -151,9 +171,40 @@ def update_cashier(branch_id, user_id):
             return jsonify({"error": "Password minimal 6 karakter"}), 400
         pw_hash = generate_password_hash(d["password"])
 
+    is_active = int(d.get("is_active", k["is_active"]))
+    # mengaktifkan akun yang menunggu persetujuan = menyetujui pendaftarannya
+    is_pending = 0 if is_active else k["is_pending"]
     execute(
-        "UPDATE users SET name=%s, password=%s, is_active=%s, branch_id=%s WHERE id=%s",
-        (d.get("name", k["name"]), pw_hash,
-         int(d.get("is_active", k["is_active"])), new_branch, user_id),
+        "UPDATE users SET name=%s, password=%s, is_active=%s, is_pending=%s, "
+        "branch_id=%s WHERE id=%s",
+        (d.get("name", k["name"]), pw_hash, is_active, is_pending, new_branch, user_id),
     )
     return jsonify({"message": "Akun kasir diperbarui"})
+
+
+@bp.route("/<int:branch_id>/cashiers/<int:user_id>/approve", methods=["POST"])
+@token_required(roles=["pemilik"])
+def approve_cashier(branch_id, user_id):
+    """Setujui kasir yang mendaftar sendiri dengan kode cabang."""
+    get_owned_branch(branch_id)
+    k = query("SELECT id FROM users WHERE id=%s AND role='kasir' AND branch_id=%s "
+              "AND is_pending=1", (user_id, branch_id), fetch="one")
+    if not k:
+        return jsonify({"error": "Pendaftaran tidak ditemukan"}), 404
+    execute("UPDATE users SET is_active=1, is_pending=0 WHERE id=%s", (user_id,))
+    return jsonify({"message": "Kasir disetujui"})
+
+
+@bp.route("/<int:branch_id>/cashiers/<int:user_id>", methods=["DELETE"])
+@token_required(roles=["pemilik"])
+def reject_cashier(branch_id, user_id):
+    """Tolak pendaftaran kasir (akun yang belum disetujui dihapus).
+    Kasir yang sudah aktif tidak dihapus; nonaktifkan saja agar riwayat utuh."""
+    get_owned_branch(branch_id)
+    k = query("SELECT id FROM users WHERE id=%s AND role='kasir' AND branch_id=%s "
+              "AND is_pending=1", (user_id, branch_id), fetch="one")
+    if not k:
+        return jsonify({"error": "Hanya pendaftaran yang belum disetujui yang bisa "
+                                 "ditolak. Untuk kasir aktif, gunakan Nonaktifkan."}), 400
+    execute("DELETE FROM users WHERE id=%s", (user_id,))
+    return jsonify({"message": "Pendaftaran ditolak"})
