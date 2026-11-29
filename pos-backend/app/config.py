@@ -41,6 +41,8 @@ class Config:
     # DB_SSL_CA = path file sertifikat CA (mis. ca.pem) -> sertifikat server diverifikasi.
     DB_SSL = _url.get("ssl") or os.getenv("DB_SSL", "").lower() in ("1", "true", "yes")
     DB_SSL_CA = os.getenv("DB_SSL_CA") or None
+    # Jumlah koneksi yang disimpan & dipakai ulang per proses
+    DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", 3))
 
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key")
     TAX_RATE = float(os.getenv("TAX_RATE", 0))
