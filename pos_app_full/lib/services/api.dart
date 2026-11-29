@@ -3,18 +3,13 @@ import 'package:http/http.dart' as http;
 
 /// Layanan komunikasi dengan backend Flask.
 ///
-/// Alamat server diatur saat build/run lewat --dart-define=API_URL=...
-/// (tanpa perlu mengubah kode):
-/// - Emulator Android (default) : http://10.0.2.2:5000  (alias laptop/host)
-/// - HP fisik, server di laptop : http://<IP-laptop-di-WiFi>:5000
-/// - Server cloud               : https://<domain-backend-anda>
-///
-/// Contoh:
-///   flutter run --dart-define=API_URL=http://192.168.100.215:5000
-///   flutter build apk --release --dart-define=API_URL=https://pos.example.com
+/// Default: server cloud (Aiven Runtime). Untuk menguji backend di laptop,
+/// timpa lewat --dart-define=API_URL=... (tanpa perlu mengubah kode):
+///   flutter run --dart-define=API_URL=http://10.0.2.2:5000   (emulator)
+/// Catatan: alamat http:// (bukan https) hanya bisa dipakai di build debug.
 class Api {
-  static const String baseUrl =
-      String.fromEnvironment("API_URL", defaultValue: "http://10.0.2.2:5000");
+  static const String baseUrl = String.fromEnvironment("API_URL",
+      defaultValue: "https://surely-mint-pelican.eur-1.aiven.app");
 
   static String? _token; // token JWT setelah login
   static String? get token => _token;
