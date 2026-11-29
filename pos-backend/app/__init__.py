@@ -8,10 +8,9 @@ from .config import Config
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
-    if Config.PRODUCTION and Config.SECRET_KEY in ("dev-secret-key",
-                                                   "ganti-dengan-kunci-rahasia-anda"):
-        raise RuntimeError("SECRET_KEY wajib diganti di server produksi "
-                           "(set Environment Variable SECRET_KEY)")
+    if Config.PRODUCTION and Config.SECRET_KEY == "dev-secret-key":
+        raise RuntimeError("Server produksi butuh DB_PASSWORD atau SECRET_KEY "
+                           "(set di Environment Variables)")
     CORS(app)  # izinkan akses dari aplikasi Flutter
 
     # Registrasi blueprint (modul endpoint)

@@ -1,5 +1,6 @@
 """Konfigurasi aplikasi: membaca variabel lingkungan (file .env saat lokal,
 atau Environment Variables di dashboard layanan cloud)."""
+import hashlib
 import os
 from urllib.parse import urlparse, unquote, parse_qs
 
@@ -29,6 +30,18 @@ def _db_from_url():
 
 _url = _db_from_url()
 
+_PLACEHOLDER_KEYS = {"", "dev-secret-key", "ganti-dengan-kunci-rahasia-anda",
+                     "GANTI_DENGAN_SECRET_KEY"}
+
+
+def _secret_key(db_password):
+    key = os.getenv("SECRET_KEY", "").strip()
+    if key not in _PLACEHOLDER_KEYS:
+        return key
+    if db_password:
+        return hashlib.sha256(f"pos-cloud-jwt:{db_password}".encode()).hexdigest()
+    return "dev-secret-key"  # hanya untuk MySQL lokal tanpa password
+
 
 class Config:
     DB_HOST = _url.get("host") or os.getenv("DB_HOST", "localhost")
@@ -44,7 +57,10 @@ class Config:
     # Jumlah koneksi yang disimpan & dipakai ulang per proses
     DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", 3))
 
-    SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key")
+    # Kunci tanda tangan token login (JWT). Bila tidak diisi / masih teks contoh,
+    # diturunkan otomatis dari password database (tetap rahasia & stabil antar
+    # restart), sehingga di server cloud cukup mengisi DB_PASSWORD saja.
+    SECRET_KEY = _secret_key(DB_PASSWORD)
     TAX_RATE = float(os.getenv("TAX_RATE", 0))
     POINT_DIVISOR = int(os.getenv("POINT_DIVISOR", 1000))
 
