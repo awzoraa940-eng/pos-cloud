@@ -1,4 +1,5 @@
-"""Mengisi data awal: 1 pemilik, 5 cabang, dan 1 akun kasir per cabang.
+"""Mengisi data awal: 1 pemilik, 5 cabang, 1 akun kasir per cabang, serta
+menu & stok bawaan untuk tiap cabang.
 
 Jalankan setelah schema.sql (instalasi baru) atau migrations/001_multi_cabang.sql
 (database lama) diimpor:
@@ -7,6 +8,7 @@ Aman dijalankan berulang kali (data yang sudah ada dilewati).
 """
 from werkzeug.security import generate_password_hash
 from app.db import execute, query
+from app.catalog import add_default_catalog
 
 OWNER = {"name": "Pemilik Demo", "email": "pemilik@coffee.com", "password": "pemilik123"}
 
@@ -63,6 +65,9 @@ def run():
     owner_id = get_or_create_user(OWNER["name"], OWNER["email"], OWNER["password"], "pemilik")
     for i, (bname, addr, cashiers) in enumerate(BRANCHES):
         bid = get_or_create_branch(owner_id, bname, addr, i)
+        if not query("SELECT id FROM menu WHERE branch_id=%s LIMIT 1", (bid,), fetch="one"):
+            add_default_catalog(bid)
+            print(f"  + Menu & stok bawaan ditambahkan ke {bname}")
         for kname, kemail in cashiers:
             get_or_create_user(kname, kemail, KASIR_PASSWORD, "kasir", bid)
     print("Selesai.")

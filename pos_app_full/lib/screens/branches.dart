@@ -7,7 +7,7 @@ import '../theme.dart';
 /// Pemilik ──< Cabang ──< Kasir
 /// Setiap transaksi kasir otomatis tercatat ke cabangnya.
 
-String _err(Object e) => e.toString().replaceAll("Exception: ", "");
+String errText(Object e) => e.toString().replaceAll("Exception: ", "");
 
 String _time(dynamic v) {
   if (v == null) return "-";
@@ -17,7 +17,7 @@ String _time(dynamic v) {
   return m == null ? s : "${m.group(1)}:${m.group(2)}";
 }
 
-void _snack(BuildContext context, String msg, {bool error = false}) {
+void showSnack(BuildContext context, String msg, {bool error = false}) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(msg),
     backgroundColor: error ? Colors.red : null,
@@ -25,7 +25,7 @@ void _snack(BuildContext context, String msg, {bool error = false}) {
 }
 
 /// Dialog form sederhana. Mengembalikan nilai tiap field, atau null bila batal.
-Future<Map<String, String>?> _formDialog(
+Future<Map<String, String>?> formDialog(
   BuildContext context, {
   required String title,
   required List<(String key, String label, bool obscure, String initial)> fields,
@@ -91,26 +91,67 @@ class _BranchesTabState extends State<BranchesTab> {
       final d = await Api.branchReport();
       if (mounted) setState(() { _data = d; _error = null; });
     } catch (e) {
-      if (mounted) setState(() => _error = _err(e));
+      if (mounted) setState(() => _error = errText(e));
     }
   }
 
   Future<void> _addBranch() async {
-    final v = await _formDialog(context, title: "Tambah Cabang", fields: [
+    final v = await formDialog(context, title: "Tambah Cabang", fields: [
       ("name", "Nama cabang", false, ""),
       ("address", "Alamat", false, ""),
       ("phone", "No. telepon", false, ""),
     ]);
     if (v == null || !mounted) return;
-    if (v["name"]!.isEmpty) return _snack(context, "Nama cabang wajib diisi", error: true);
+    if (v["name"]!.isEmpty) return showSnack(context, "Nama cabang wajib diisi", error: true);
+
+    // Menu & stok cabang baru: salin dari cabang sejenis, atau mulai kosong
+    // (untuk usaha yang berbeda jenis). -1 = mulai kosong, null = batal.
+    final existing = (_data?["branches"] as List?) ?? [];
+    int? copyFrom = -1;
+    if (existing.isNotEmpty) {
+      copyFrom = await showDialog<int>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: const Text("Menu & stok cabang baru"),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, -1),
+              child: const ListTile(
+                leading: Icon(Icons.add_box_outlined),
+                title: Text("Mulai kosong"),
+                subtitle: Text("Untuk usaha yang berbeda jenis"),
+              ),
+            ),
+            const Divider(),
+            for (final b in existing)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, b["id"] as int),
+                child: ListTile(
+                  leading: const Icon(Icons.copy),
+                  title: Text("Salin dari ${b["name"]}"),
+                  subtitle: const Text("Untuk cabang usaha yang sejenis"),
+                ),
+              ),
+          ],
+        ),
+      );
+      if (copyFrom == null || !mounted) return;
+    }
     try {
       await Api.createBranch(v["name"]!,
           address: v["address"]!.isEmpty ? null : v["address"],
-          phone: v["phone"]!.isEmpty ? null : v["phone"]);
-      if (mounted) _snack(context, "Cabang ditambahkan");
+          phone: v["phone"]!.isEmpty ? null : v["phone"],
+          copyFromBranchId: copyFrom == -1 ? null : copyFrom);
+      if (mounted) {
+        showSnack(
+            context,
+            copyFrom == -1
+                ? "Cabang ditambahkan. Isi menunya di tab Menu."
+                : "Cabang ditambahkan beserta salinan menu & stok");
+      }
       _load();
     } catch (e) {
-      if (mounted) _snack(context, _err(e), error: true);
+      if (mounted) showSnack(context, errText(e), error: true);
     }
   }
 
@@ -245,22 +286,22 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = _err(e); _loading = false; });
+      if (mounted) setState(() { _error = errText(e); _loading = false; });
     }
   }
 
   Future<void> _run(Future<void> Function() action, String ok) async {
     try {
       await action();
-      if (mounted) _snack(context, ok);
+      if (mounted) showSnack(context, ok);
       _load();
     } catch (e) {
-      if (mounted) _snack(context, _err(e), error: true);
+      if (mounted) showSnack(context, errText(e), error: true);
     }
   }
 
   Future<void> _addCashier() async {
-    final v = await _formDialog(context,
+    final v = await formDialog(context,
         title: "Akun Kasir Baru - $_name",
         submit: "Buat Akun",
         fields: [
@@ -276,7 +317,7 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
   }
 
   Future<void> _resetPassword(Map k) async {
-    final v = await _formDialog(context,
+    final v = await formDialog(context,
         title: "Reset Password - ${k["name"]}",
         fields: [("password", "Password baru (min. 6 karakter)", true, "")]);
     if (v == null) return;
@@ -310,7 +351,7 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
   }
 
   Future<void> _editBranch() async {
-    final v = await _formDialog(context,
+    final v = await formDialog(context,
         title: "Ubah Cabang", fields: [("name", "Nama cabang", false, _name)]);
     if (v == null || v["name"]!.isEmpty) return;
     await _run(() => Api.updateBranch(widget.branchId, {"name": v["name"]}),
@@ -341,7 +382,7 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
       await Api.deleteBranch(widget.branchId);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) _snack(context, _err(e), error: true);
+      if (mounted) showSnack(context, errText(e), error: true);
     }
   }
 

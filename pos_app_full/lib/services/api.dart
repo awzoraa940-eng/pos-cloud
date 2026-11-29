@@ -72,11 +72,19 @@ class Api {
   }
 
   // ---------------- MENU ----------------
-  static Future<List<dynamic>> getMenu() async {
-    final r = await http.get(Uri.parse("$baseUrl/menu"), headers: _headers());
-    if (r.statusCode == 200) return jsonDecode(r.body);
-    throw Exception("Gagal memuat menu");
-  }
+  /// Kasir: menu cabangnya. Pemilik: semua cabang, atau satu cabang (branchId).
+  static Future<List<dynamic>> getMenu({int? branchId}) async =>
+      await _get("/menu", "Gagal memuat menu", {"branch_id": branchId});
+
+  /// body: branch_id, name, category, price, description, is_available
+  static Future<void> createMenu(Map<String, dynamic> body) async =>
+      await _send("POST", "/menu", body, "Gagal menambah menu");
+
+  static Future<void> updateMenu(int id, Map<String, dynamic> body) async =>
+      await _send("PUT", "/menu/$id", body, "Gagal memperbarui menu");
+
+  static Future<void> deleteMenu(int id) async =>
+      await _send("DELETE", "/menu/$id", {}, "Gagal menghapus menu");
 
   // ---------------- ORDERS ----------------
   static Future<Map<String, dynamic>> createOrder(
@@ -109,11 +117,18 @@ class Api {
   }
 
   // ---------------- INVENTORY ----------------
-  static Future<List<dynamic>> getInventory() async {
-    final r = await http.get(Uri.parse("$baseUrl/inventory"), headers: _headers());
-    if (r.statusCode == 200) return jsonDecode(r.body);
-    throw Exception("Gagal memuat stok");
-  }
+  static Future<List<dynamic>> getInventory({int? branchId}) async =>
+      await _get("/inventory", "Gagal memuat stok", {"branch_id": branchId});
+
+  /// body: branch_id, name, quantity, unit, minimum_stock, cost_per_unit
+  static Future<void> createInventory(Map<String, dynamic> body) async =>
+      await _send("POST", "/inventory", body, "Gagal menambah bahan");
+
+  static Future<void> updateInventory(int id, Map<String, dynamic> body) async =>
+      await _send("PUT", "/inventory/$id", body, "Gagal memperbarui stok");
+
+  static Future<void> deleteInventory(int id) async =>
+      await _send("DELETE", "/inventory/$id", {}, "Gagal menghapus bahan");
 
   // ---------------- REPORTS ----------------
   static Future<Map<String, dynamic>> dailyReport({int? branchId}) async =>
@@ -128,11 +143,15 @@ class Api {
   static Future<List<dynamic>> getBranches() async =>
       await _get("/branches", "Gagal memuat cabang");
 
+  /// copyFromBranchId: salin menu & stok dari cabang lain (null = mulai kosong)
   static Future<void> createBranch(String name,
-          {String? address, String? phone}) async =>
-      await _send("POST", "/branches",
-          {"name": name, "address": address, "phone": phone},
-          "Gagal menambah cabang");
+          {String? address, String? phone, int? copyFromBranchId}) async =>
+      await _send("POST", "/branches", {
+        "name": name,
+        "address": address,
+        "phone": phone,
+        "copy_from_branch_id": copyFromBranchId,
+      }, "Gagal menambah cabang");
 
   static Future<void> updateBranch(int id, Map<String, dynamic> body) async =>
       await _send("PUT", "/branches/$id", body, "Gagal memperbarui cabang");

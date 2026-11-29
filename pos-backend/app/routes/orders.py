@@ -44,8 +44,9 @@ def create_order():
             qty = int(it.get("qty", 0))
             if qty <= 0:
                 return jsonify({"error": "qty harus > 0"}), 400
-            cur.execute("SELECT id, price, is_available FROM menu WHERE id=%s",
-                        (menu_id,))
+            # menu harus milik cabang kasir yang sedang login
+            cur.execute("SELECT id, price, is_available FROM menu "
+                        "WHERE id=%s AND branch_id=%s", (menu_id, branch_id))
             m = cur.fetchone()
             if not m:
                 return jsonify({"error": f"Menu id {menu_id} tidak ditemukan"}), 404

@@ -57,12 +57,14 @@ CREATE TABLE customers (
 -- ------------------------------------------------------------
 CREATE TABLE menu (
     id           INT AUTO_INCREMENT PRIMARY KEY,
+    branch_id    INT NOT NULL,                     -- menu milik cabang tertentu
     name         VARCHAR(100) NOT NULL,
     category     VARCHAR(50),
     price        DECIMAL(12,2) NOT NULL,
     description  VARCHAR(255),
     is_available TINYINT(1) NOT NULL DEFAULT 1,
-    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
 );
 
 -- ------------------------------------------------------------
@@ -70,12 +72,14 @@ CREATE TABLE menu (
 -- ------------------------------------------------------------
 CREATE TABLE inventory (
     id            INT AUTO_INCREMENT PRIMARY KEY,
+    branch_id     INT NOT NULL,                    -- stok milik cabang tertentu
     name          VARCHAR(100) NOT NULL,
     quantity      DECIMAL(12,2) NOT NULL DEFAULT 0,
     unit          VARCHAR(20),
     minimum_stock DECIMAL(12,2) NOT NULL DEFAULT 0,
     cost_per_unit DECIMAL(12,2) NOT NULL DEFAULT 0,  -- untuk perhitungan COGS
-    updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
 );
 
 -- ------------------------------------------------------------
@@ -131,26 +135,8 @@ CREATE TABLE payments (
 -- Pengguna (password di-hash oleh script seed.py; baris ini placeholder
 -- bila ingin diisi manual lihat README -> jalankan seed.py)
 
--- Menu (mengacu tampilan UI pada CD 3)
-INSERT INTO menu (name, category, price, description, is_available) VALUES
-('Ice Americano',  'Minuman',  15000, 'Espresso dengan air dingin', 1),
-('Red Velvet',     'Minuman',  23000, 'Minuman red velvet',         1),
-('Kentang Goreng', 'Makanan',  14000, 'Kentang goreng renyah',      1),
-('Roti isi Daging','Makanan',  20000, 'Roti dengan isian daging',   1),
-('Espresso',       'Minuman',  18000, 'Espresso murni',             1),
-('Matcha Latte',   'Minuman',  25000, 'Latte rasa matcha',          1),
-('Mie Goreng',     'Makanan',  22000, 'Mie goreng spesial',         1),
-('Jus Mangga',     'Minuman',  17000, 'Jus mangga segar',           1);
-
--- Inventory (bahan baku)
-INSERT INTO inventory (name, quantity, unit, minimum_stock, cost_per_unit) VALUES
-('Biji Arabika', 10, 'kg',  2, 120000),
-('Biji Robusta', 10, 'kg',  2,  90000),
-('Gula',         10, 'kg',  2,  14000),
-('Susu',         10, 'liter',2, 18000),
-('Roti',         10, 'pcs', 5,   3000),
-('Patty Daging', 10, 'pcs', 5,   8000),
-('Kentang',      10, 'kg',  2,  16000);
+-- Menu & stok bahan baku dibuat PER CABANG oleh seed.py
+-- (lihat MENU_DEFAULT dan STOK_DEFAULT di seed.py).
 
 -- Pelanggan contoh (modul CRM)
 INSERT INTO customers (name, phone, email, loyalty_points) VALUES

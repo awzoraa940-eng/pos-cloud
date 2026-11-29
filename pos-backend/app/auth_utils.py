@@ -114,3 +114,22 @@ def ensure_order_access(order):
             _forbidden("Transaksi ini bukan milik cabang Anda")
     elif order["branch_id"] not in owner_branch_ids(u["user_id"]):
         _forbidden("Transaksi ini bukan milik cabang Anda")
+
+
+def ensure_branch_access(branch_id):
+    """Kasir: hanya cabangnya. Pemilik: hanya cabang miliknya."""
+    u = request.user
+    if u["role"] == "kasir":
+        if branch_id != u.get("branch_id"):
+            _forbidden()
+    elif branch_id not in owner_branch_ids(u["user_id"]):
+        _forbidden()
+
+
+def owner_target_branch(data):
+    """Cabang tujuan untuk data baru milik pemilik (wajib ada & miliknya)."""
+    bid = data.get("branch_id")
+    if not bid:
+        abort(make_response(jsonify({"error": "branch_id (cabang) wajib diisi"}), 400))
+    get_owned_branch(int(bid))
+    return int(bid)

@@ -9,6 +9,7 @@ from werkzeug.security import generate_password_hash
 
 from ..db import query, execute
 from ..auth_utils import token_required, get_owned_branch
+from ..catalog import copy_catalog
 
 bp = Blueprint("branches", __name__, url_prefix="/branches")
 
@@ -38,10 +39,15 @@ def create_branch():
     d = request.get_json() or {}
     if not d.get("name"):
         return jsonify({"error": "Nama cabang wajib diisi"}), 400
+    src = d.get("copy_from_branch_id")   # opsional: salin menu & stok cabang lain
+    if src:
+        get_owned_branch(int(src))
     bid = execute(
         "INSERT INTO branches (owner_id, name, address, phone) VALUES (%s,%s,%s,%s)",
         (request.user["user_id"], d["name"], d.get("address"), d.get("phone")),
     )
+    if src:
+        copy_catalog(int(src), bid)
     return jsonify({"message": "Cabang ditambahkan", "id": bid}), 201
 
 
