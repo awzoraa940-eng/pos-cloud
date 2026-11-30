@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../services/api.dart';
 import '../theme.dart';
@@ -131,12 +132,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     icon: const Icon(Icons.vpn_key_outlined),
                     label: const Text("Kasir baru? Daftar dengan kode cabang"),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    "Demo: kasir@coffee.com / kasir123\natau pemilik@coffee.com / pemilik123",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
+                  // Petunjuk akun demo hanya tampil saat pengembangan (debug),
+                  // tidak di APK/web yang dibagikan.
+                  if (kDebugMode) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      "Demo lokal: kasir@coffee.com / kasir123\natau pemilik@coffee.com / pemilik123",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
                 ],
               ),
             ),

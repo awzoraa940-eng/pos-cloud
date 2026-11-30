@@ -50,7 +50,8 @@ Ganti `SECRET_KEY` dengan teks acak Anda sendiri.
 python seed.py
 ```
 
-Akun yang dibuat:
+Akun yang dibuat **di database lokal Anda** (server cloud memakai password
+berbeda yang dibagikan terpisah):
 
 | Peran   | Email                | Password    | Cabang             |
 |---------|----------------------|-------------|--------------------|

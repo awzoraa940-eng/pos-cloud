@@ -1,5 +1,7 @@
 """App factory: membuat dan mengonfigurasi aplikasi Flask."""
-from flask import Flask, jsonify
+import os
+
+from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 
 from .config import Config
@@ -27,12 +29,27 @@ def create_app():
                orders_bp, payments_bp, reports_bp, branches_bp):
         app.register_blueprint(bp)
 
+    # Versi web aplikasi Flutter (folder pos-backend/web) disajikan di alamat
+    # yang sama dengan API, sehingga cukup satu link untuk web & backend.
+    web_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web")
+
     @app.route("/")
     def index():
+        if os.path.isfile(os.path.join(web_dir, "index.html")):
+            return send_from_directory(web_dir, "index.html")
+        return api_info()
+
+    @app.route("/<path:filename>")
+    def web_files(filename):
+        # Rute API (/auth, /menu, ...) lebih spesifik sehingga tetap didahulukan.
+        return send_from_directory(web_dir, filename)
+
+    @app.route("/api")
+    def api_info():
         return jsonify({
             "app": "Sistem Informasi POS Berbasis Cloud + CRM",
             "status": "running",
-            "version": "1.1 (multi-cabang)",
+            "version": "1.2 (multi-cabang + kode cabang)",
         })
 
     @app.route("/health")
