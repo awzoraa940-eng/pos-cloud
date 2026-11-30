@@ -19,7 +19,10 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _error;
 
   Future<void> _login() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final res = await Api.login(_email.text.trim(), _pass.text);
       final role = res["user"]["role"];
@@ -62,63 +65,67 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontSize: 22,
                           fontWeight: FontWeight.bold)),
                   const SizedBox(height: 28),
-                  Card(
-                    color: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: _email,
-                            decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.person_outline),
-                              labelText: "Email",
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          TextField(
-                            controller: _pass,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.lock_outline),
-                              labelText: "Password",
-                              border: OutlineInputBorder(),
-                            ),
-                          ),
-                          if (_error != null) ...[
-                            const SizedBox(height: 12),
-                            Text(_error!,
-                                style: const TextStyle(color: Colors.red)),
-                          ],
-                          const SizedBox(height: 18),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: ElevatedButton(
-                              onPressed: _loading ? null : _login,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.green,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(24)),
+                  ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Card(
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            children: [
+                              TextField(
+                                controller: _email,
+                                decoration: const InputDecoration(
+                                  prefixIcon: Icon(Icons.person_outline),
+                                  labelText: "Email",
+                                  border: OutlineInputBorder(),
+                                ),
                               ),
-                              child: _loading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                          color: Colors.white, strokeWidth: 2))
-                                  : const Text("Login",
-                                      style: TextStyle(fontSize: 16)),
-                            ),
+                              const SizedBox(height: 14),
+                              TextField(
+                                controller: _pass,
+                                obscureText: true,
+                                decoration: const InputDecoration(
+                                  prefixIcon: Icon(Icons.lock_outline),
+                                  labelText: "Password",
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                              if (_error != null) ...[
+                                const SizedBox(height: 12),
+                                Text(_error!,
+                                    style: const TextStyle(color: Colors.red)),
+                              ],
+                              const SizedBox(height: 18),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 48,
+                                child: ElevatedButton(
+                                  onPressed: _loading ? null : _login,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.green,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(24)),
+                                  ),
+                                  child: _loading
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 2))
+                                      : const Text("Login",
+                                          style: TextStyle(fontSize: 16)),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
+                      )),
                   const SizedBox(height: 12),
                   TextButton.icon(
                     onPressed: () async {

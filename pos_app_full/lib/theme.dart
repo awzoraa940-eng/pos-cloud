@@ -24,3 +24,27 @@ String rupiah(num v) {
   }
   return "Rp $buf";
 }
+
+/// Lebar minimum layar yang dianggap "lebar" (tablet / laptop).
+const kWideBreakpoint = 720.0;
+
+bool isWide(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= kWideBreakpoint;
+
+/// Membatasi lebar konten agar tetap nyaman dibaca di layar lebar (web/laptop),
+/// sementara di HP konten tetap memenuhi layar.
+class Bounded extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+  const Bounded({super.key, required this.child, this.maxWidth = 820});
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.topCenter,
+        heightFactor: 1, // tinggi mengikuti isi (aman untuk bar bawah)
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
+      );
+}

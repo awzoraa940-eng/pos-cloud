@@ -29,7 +29,8 @@ void showSnack(BuildContext context, String msg, {bool error = false}) {
 Future<Map<String, String>?> formDialog(
   BuildContext context, {
   required String title,
-  required List<(String key, String label, bool obscure, String initial)> fields,
+  required List<(String key, String label, bool obscure, String initial)>
+      fields,
   String submit = "Simpan",
 }) {
   final ctrls = {
@@ -90,7 +91,12 @@ class _BranchesTabState extends State<BranchesTab> {
   Future<void> _load() async {
     try {
       final d = await Api.branchReport();
-      if (mounted) setState(() { _data = d; _error = null; });
+      if (mounted) {
+        setState(() {
+          _data = d;
+          _error = null;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = errText(e));
     }
@@ -103,7 +109,9 @@ class _BranchesTabState extends State<BranchesTab> {
       ("phone", "No. telepon", false, ""),
     ]);
     if (v == null || !mounted) return;
-    if (v["name"]!.isEmpty) return showSnack(context, "Nama cabang wajib diisi", error: true);
+    if (v["name"]!.isEmpty) {
+      return showSnack(context, "Nama cabang wajib diisi", error: true);
+    }
 
     // Menu & stok cabang baru: salin dari cabang sejenis, atau mulai kosong
     // (untuk usaha yang berbeda jenis). -1 = mulai kosong, null = batal.
@@ -179,7 +187,8 @@ class _BranchesTabState extends State<BranchesTab> {
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(
+        child: Bounded(
+            child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
           children: [
             Card(
@@ -221,17 +230,18 @@ class _BranchesTabState extends State<BranchesTab> {
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text.rich(TextSpan(children: [
                       TextSpan(
-                          text: "${b["num_orders"]} transaksi · ${b["active_cashiers"]} kasir aktif"
+                          text:
+                              "${b["num_orders"]} transaksi · ${b["active_cashiers"]} kasir aktif"
                               "${b["last_transaction"] != null ? " · terakhir ${_time(b["last_transaction"])}" : ""}"),
                       if ((b["pending_cashiers"] ?? 0) > 0)
                         TextSpan(
-                            text: "\n${b["pending_cashiers"]} kasir menunggu persetujuan",
+                            text:
+                                "\n${b["pending_cashiers"]} kasir menunggu persetujuan",
                             style: const TextStyle(
                                 color: Colors.orange,
                                 fontWeight: FontWeight.bold)),
                     ])),
-                    trailing: Text(
-                        rupiah(num.parse(b["revenue"].toString())),
+                    trailing: Text(rupiah(num.parse(b["revenue"].toString())),
                         style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             color: AppColors.blueBottom)),
@@ -246,7 +256,7 @@ class _BranchesTabState extends State<BranchesTab> {
                   ),
                 )),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -298,7 +308,12 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (mounted) setState(() { _error = errText(e); _loading = false; });
+      if (mounted) {
+        setState(() {
+          _error = errText(e);
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -357,8 +372,8 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
     );
     if (target == null) return;
     await _run(
-        () => Api.updateCashier(
-            widget.branchId, k["id"], {"branch_id": target}),
+        () =>
+            Api.updateCashier(widget.branchId, k["id"], {"branch_id": target}),
         "Kasir dipindahkan");
   }
 
@@ -492,7 +507,7 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_name),
+        title: Text(_name, overflow: TextOverflow.ellipsis),
         backgroundColor: AppColors.blueBottom,
         foregroundColor: Colors.white,
         actions: [
@@ -523,7 +538,8 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
   Widget _body() {
     final revenue = num.parse(_report!["revenue"].toString());
     final products = (_report!["products_sold"] as List?) ?? [];
-    return ListView(
+    return Bounded(
+        child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       children: [
         // ---------- Ringkasan cabang ----------
@@ -601,7 +617,8 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
                         const SizedBox(width: 8),
                         FilledButton.icon(
                           onPressed: () => _run(
-                              () => Api.approveCashier(widget.branchId, k["id"]),
+                              () =>
+                                  Api.approveCashier(widget.branchId, k["id"]),
                               "${k["name"]} disetujui dan sudah bisa login"),
                           style: FilledButton.styleFrom(
                               backgroundColor: AppColors.green),
@@ -652,7 +669,8 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
                       value: "filter", child: Text("Lihat transaksinya")),
                   PopupMenuItem(
                       value: "toggle",
-                      child: Text(active ? "Nonaktifkan akun" : "Aktifkan akun")),
+                      child:
+                          Text(active ? "Nonaktifkan akun" : "Aktifkan akun")),
                   const PopupMenuItem(
                       value: "password", child: Text("Reset password")),
                   const PopupMenuItem(
@@ -711,6 +729,6 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
           );
         }),
       ],
-    );
+    ));
   }
 }

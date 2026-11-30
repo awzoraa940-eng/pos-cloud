@@ -29,30 +29,60 @@ class _OwnerHomeState extends State<OwnerHome> {
       const MenuTab(),
       const StockTab(),
     ];
+    const dest = [
+      (Icons.dashboard_outlined, Icons.dashboard, "Dashboard"),
+      (Icons.storefront_outlined, Icons.storefront, "Cabang"),
+      (Icons.restaurant_menu_outlined, Icons.restaurant_menu, "Menu"),
+      (Icons.inventory_2_outlined, Icons.inventory_2, "Stok"),
+    ];
+    final wide = isWide(context);
+    final extended = MediaQuery.sizeOf(context).width >= 1100;
     return Scaffold(
       appBar: AppBar(
-        title: Text("Pemilik - ${widget.name}"),
+        title:
+            Text("Pemilik - ${widget.name}", overflow: TextOverflow.ellipsis),
         backgroundColor: AppColors.blueBottom,
         foregroundColor: Colors.white,
         actions: [
           IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
         ],
       ),
-      body: pages[_tab],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-              icon: Icon(Icons.dashboard_outlined), label: "Dashboard"),
-          NavigationDestination(
-              icon: Icon(Icons.storefront_outlined), label: "Cabang"),
-          NavigationDestination(
-              icon: Icon(Icons.restaurant_menu), label: "Menu"),
-          NavigationDestination(
-              icon: Icon(Icons.inventory_2_outlined), label: "Stok"),
-        ],
-      ),
+      // Layar lebar (web/laptop/tablet): menu di samping kiri.
+      // Layar HP: menu di bawah.
+      body: wide
+          ? Row(
+              children: [
+                NavigationRail(
+                  extended: extended,
+                  selectedIndex: _tab,
+                  onDestinationSelected: (i) => setState(() => _tab = i),
+                  labelType: extended
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
+                  destinations: [
+                    for (final d in dest)
+                      NavigationRailDestination(
+                          icon: Icon(d.$1),
+                          selectedIcon: Icon(d.$2),
+                          label: Text(d.$3)),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: pages[_tab]),
+              ],
+            )
+          : pages[_tab],
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: [
+                for (final d in dest)
+                  NavigationDestination(
+                      icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+              ],
+            ),
     );
   }
 }
@@ -91,7 +121,8 @@ class _DashboardTabState extends State<_DashboardTab> {
     final products = (_data!["products_sold"] as List?) ?? [];
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
+      child: Bounded(
+          child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
@@ -134,7 +165,7 @@ class _DashboardTabState extends State<_DashboardTab> {
                   ),
                 )),
         ],
-      ),
+      )),
     );
   }
 }

@@ -16,3 +16,6 @@
 __pycache__/
 *.pyc
 venv/
+
+# gambar hasil tes tata letak
+pos_app_full/test/goldens/

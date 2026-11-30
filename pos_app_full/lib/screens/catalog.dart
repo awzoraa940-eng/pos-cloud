@@ -29,7 +29,9 @@ class _BranchBar extends StatelessWidget {
   final int? selected;
   final ValueChanged<int> onChanged;
   const _BranchBar(
-      {required this.branches, required this.selected, required this.onChanged});
+      {required this.branches,
+      required this.selected,
+      required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +88,12 @@ abstract class _CatalogState<T extends StatefulWidget> extends State<T> {
       });
       await reload();
     } catch (e) {
-      if (mounted) setState(() { error = errText(e); loading = false; });
+      if (mounted) {
+        setState(() {
+          error = errText(e);
+          loading = false;
+        });
+      }
     }
   }
 
@@ -97,9 +104,20 @@ abstract class _CatalogState<T extends StatefulWidget> extends State<T> {
     }
     try {
       final list = await fetchItems(branchId!);
-      if (mounted) setState(() { items = list; error = null; loading = false; });
+      if (mounted) {
+        setState(() {
+          items = list;
+          error = null;
+          loading = false;
+        });
+      }
     } catch (e) {
-      if (mounted) setState(() { error = errText(e); loading = false; });
+      if (mounted) {
+        setState(() {
+          error = errText(e);
+          loading = false;
+        });
+      }
     }
   }
 
@@ -155,13 +173,17 @@ abstract class _CatalogState<T extends StatefulWidget> extends State<T> {
         icon: const Icon(Icons.add),
         label: Text(addLabel),
       ),
-      body: Column(
+      body: Bounded(
+          child: Column(
         children: [
           _BranchBar(
             branches: branches,
             selected: branchId,
             onChanged: (id) {
-              setState(() { branchId = id; loading = true; });
+              setState(() {
+                branchId = id;
+                loading = true;
+              });
               reload();
             },
           ),
@@ -189,7 +211,7 @@ abstract class _CatalogState<T extends StatefulWidget> extends State<T> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }
@@ -211,7 +233,8 @@ class _MenuTabState extends _CatalogState<MenuTab> {
   @override
   String get addLabel => "Tambah Menu";
   @override
-  String get emptyText => "Belum ada menu di cabang ini.\nTekan \"Tambah Menu\".";
+  String get emptyText =>
+      "Belum ada menu di cabang ini.\nTekan \"Tambah Menu\".";
   @override
   VoidCallback get onAdd => () => _edit(null);
 
@@ -220,11 +243,24 @@ class _MenuTabState extends _CatalogState<MenuTab> {
         title: item == null ? "Tambah Menu" : "Ubah Menu",
         fields: [
           ("name", "Nama menu", false, item?["name"] ?? ""),
-          ("category", "Kategori (mis. Minuman)", false, item?["category"] ?? ""),
-          ("price", "Harga (Rp)", false,
-              item == null ? "" : _fmtNum(item["price"])),
-          ("description", "Keterangan (opsional)", false,
-              item?["description"] ?? ""),
+          (
+            "category",
+            "Kategori (mis. Minuman)",
+            false,
+            item?["category"] ?? ""
+          ),
+          (
+            "price",
+            "Harga (Rp)",
+            false,
+            item == null ? "" : _fmtNum(item["price"])
+          ),
+          (
+            "description",
+            "Keterangan (opsional)",
+            false,
+            item?["description"] ?? ""
+          ),
         ]);
     if (v == null || !mounted) return;
     final price = _parseNum(v["price"]!, integer: true);
@@ -267,7 +303,8 @@ class _MenuTabState extends _CatalogState<MenuTab> {
               value: available,
               activeThumbColor: AppColors.green,
               onChanged: (on) => run(
-                  () => Api.updateMenu(item["id"], {"is_available": on ? 1 : 0}),
+                  () =>
+                      Api.updateMenu(item["id"], {"is_available": on ? 1 : 0}),
                   on ? "Menu tersedia" : "Menu ditandai habis"),
             ),
             IconButton(
@@ -312,13 +349,25 @@ class _StockTabState extends _CatalogState<StockTab> {
         title: item == null ? "Tambah Bahan" : "Ubah Stok - ${item["name"]}",
         fields: [
           ("name", "Nama bahan", false, item?["name"] ?? ""),
-          ("quantity", "Jumlah stok", false,
-              item == null ? "" : _fmtNum(item["quantity"])),
+          (
+            "quantity",
+            "Jumlah stok",
+            false,
+            item == null ? "" : _fmtNum(item["quantity"])
+          ),
           ("unit", "Satuan (kg, liter, pcs)", false, item?["unit"] ?? ""),
-          ("minimum_stock", "Batas minimum (peringatan)", false,
-              item == null ? "" : _fmtNum(item["minimum_stock"])),
-          ("cost_per_unit", "Harga per satuan (Rp)", false,
-              item == null ? "" : _fmtNum(item["cost_per_unit"])),
+          (
+            "minimum_stock",
+            "Batas minimum (peringatan)",
+            false,
+            item == null ? "" : _fmtNum(item["minimum_stock"])
+          ),
+          (
+            "cost_per_unit",
+            "Harga per satuan (Rp)",
+            false,
+            item == null ? "" : _fmtNum(item["cost_per_unit"])
+          ),
         ]);
     if (v == null || !mounted) return;
     final qty = _parseNum(v["quantity"]!) ?? 0;

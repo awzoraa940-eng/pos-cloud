@@ -1,0 +1,322 @@
+{
+ "/menu": [
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Makanan",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Kentang goreng renyah",
+   "id": 3,
+   "is_available": 1,
+   "name": "Kentang Goreng",
+   "price": "14000.00"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Makanan",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Mie goreng spesial",
+   "id": 7,
+   "is_available": 1,
+   "name": "Mie Goreng",
+   "price": "22000.00"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Makanan",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Roti dengan isian daging",
+   "id": 4,
+   "is_available": 1,
+   "name": "Roti isi Daging",
+   "price": "20000.00"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Minuman",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Espresso murni",
+   "id": 5,
+   "is_available": 1,
+   "name": "Espresso",
+   "price": "18000.00"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Minuman",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Espresso dengan air dingin",
+   "id": 1,
+   "is_available": 1,
+   "name": "Ice Americano",
+   "price": "15000.00"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Minuman",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Jus mangga segar",
+   "id": 8,
+   "is_available": 1,
+   "name": "Jus Mangga",
+   "price": "17000.00"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Minuman",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Latte rasa matcha",
+   "id": 6,
+   "is_available": 1,
+   "name": "Matcha Latte",
+   "price": "25000.00"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "category": "Minuman",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "description": "Minuman red velvet",
+   "id": 2,
+   "is_available": 1,
+   "name": "Red Velvet",
+   "price": "23000.00"
+  }
+ ],
+ "/inventory": [
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "cost_per_unit": "120000.00",
+   "id": 1,
+   "low_stock": false,
+   "minimum_stock": "2.00",
+   "name": "Biji Arabika",
+   "quantity": "10.00",
+   "unit": "kg",
+   "updated_at": "Mon, 30 Nov 2026 13:54:28 GMT"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "cost_per_unit": "90000.00",
+   "id": 2,
+   "low_stock": false,
+   "minimum_stock": "2.00",
+   "name": "Biji Robusta",
+   "quantity": "10.00",
+   "unit": "kg",
+   "updated_at": "Mon, 30 Nov 2026 13:54:28 GMT"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "cost_per_unit": "14000.00",
+   "id": 3,
+   "low_stock": false,
+   "minimum_stock": "2.00",
+   "name": "Gula",
+   "quantity": "10.00",
+   "unit": "kg",
+   "updated_at": "Mon, 30 Nov 2026 13:54:28 GMT"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "cost_per_unit": "16000.00",
+   "id": 7,
+   "low_stock": false,
+   "minimum_stock": "2.00",
+   "name": "Kentang",
+   "quantity": "10.00",
+   "unit": "kg",
+   "updated_at": "Mon, 30 Nov 2026 13:54:28 GMT"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "cost_per_unit": "8000.00",
+   "id": 6,
+   "low_stock": false,
+   "minimum_stock": "5.00",
+   "name": "Patty Daging",
+   "quantity": "10.00",
+   "unit": "pcs",
+   "updated_at": "Mon, 30 Nov 2026 13:54:28 GMT"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "cost_per_unit": "3000.00",
+   "id": 5,
+   "low_stock": false,
+   "minimum_stock": "5.00",
+   "name": "Roti",
+   "quantity": "10.00",
+   "unit": "pcs",
+   "updated_at": "Mon, 30 Nov 2026 13:54:28 GMT"
+  },
+  {
+   "branch_id": 1,
+   "branch_name": "Cabang 1 - Pusat",
+   "cost_per_unit": "18000.00",
+   "id": 4,
+   "low_stock": false,
+   "minimum_stock": "2.00",
+   "name": "Susu",
+   "quantity": "10.00",
+   "unit": "liter",
+   "updated_at": "Mon, 30 Nov 2026 13:54:28 GMT"
+  }
+ ],
+ "/reports/daily": {
+  "branch_id": 1,
+  "date": "today",
+  "num_orders": 0,
+  "products_sold": [],
+  "revenue": 0.0
+ },
+ "/reports/branches": {
+  "branches": [
+   {
+    "active_cashiers": 1,
+    "address": "Jl. Merdeka No. 1",
+    "id": 1,
+    "last_transaction": null,
+    "name": "Cabang 1 - Pusat",
+    "num_orders": 0,
+    "pending_cashiers": 0,
+    "revenue": 0.0
+   },
+   {
+    "active_cashiers": 1,
+    "address": "Jl. Utara No. 2",
+    "id": 2,
+    "last_transaction": null,
+    "name": "Cabang 2 - Utara",
+    "num_orders": 0,
+    "pending_cashiers": 0,
+    "revenue": 0.0
+   },
+   {
+    "active_cashiers": 1,
+    "address": "Jl. Selatan No. 3",
+    "id": 3,
+    "last_transaction": null,
+    "name": "Cabang 3 - Selatan",
+    "num_orders": 0,
+    "pending_cashiers": 0,
+    "revenue": 0.0
+   },
+   {
+    "active_cashiers": 1,
+    "address": "Jl. Timur No. 4",
+    "id": 4,
+    "last_transaction": null,
+    "name": "Cabang 4 - Timur",
+    "num_orders": 0,
+    "pending_cashiers": 0,
+    "revenue": 0.0
+   },
+   {
+    "active_cashiers": 1,
+    "address": "Jl. Barat No. 5",
+    "id": 5,
+    "last_transaction": null,
+    "name": "Cabang 5 - Barat",
+    "num_orders": 0,
+    "pending_cashiers": 0,
+    "revenue": 0.0
+   }
+  ],
+  "date": "today",
+  "total_orders": 0,
+  "total_revenue": 0.0
+ },
+ "/branches": [
+  {
+   "address": "Jl. Merdeka No. 1",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "id": 1,
+   "join_code": "EDCY-58SE",
+   "name": "Cabang 1 - Pusat",
+   "num_cashiers": 1,
+   "num_pending": 0,
+   "owner_id": 1,
+   "phone": null
+  },
+  {
+   "address": "Jl. Utara No. 2",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "id": 2,
+   "join_code": "J5UT-XY5E",
+   "name": "Cabang 2 - Utara",
+   "num_cashiers": 1,
+   "num_pending": 0,
+   "owner_id": 1,
+   "phone": null
+  },
+  {
+   "address": "Jl. Selatan No. 3",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "id": 3,
+   "join_code": "N782-A79Y",
+   "name": "Cabang 3 - Selatan",
+   "num_cashiers": 1,
+   "num_pending": 0,
+   "owner_id": 1,
+   "phone": null
+  },
+  {
+   "address": "Jl. Timur No. 4",
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "id": 4,
+   "join_code": "E7S3-Y2VJ",
+   "name": "Cabang 4 - Timur",
+   "num_cashiers": 1,
+   "num_pending": 0,
+   "owner_id": 1,
+   "phone": null
+  },
+  {
+   "address": "Jl. Barat No. 5",
+   "created_at": "Mon, 30 Nov 2026 13:54:29 GMT",
+   "id": 5,
+   "join_code": "T7GE-G8UZ",
+   "name": "Cabang 5 - Barat",
+   "num_cashiers": 1,
+   "num_pending": 0,
+   "owner_id": 1,
+   "phone": null
+  }
+ ],
+ "/branches/1": {
+  "address": "Jl. Merdeka No. 1",
+  "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+  "id": 1,
+  "join_code": "EDCY-58SE",
+  "name": "Cabang 1 - Pusat",
+  "owner_id": 1,
+  "phone": null
+ },
+ "/branches/1/cashiers": [
+  {
+   "created_at": "Mon, 30 Nov 2026 13:54:28 GMT",
+   "email": "kasir@coffee.com",
+   "id": 2,
+   "is_active": 1,
+   "is_pending": 0,
+   "last_transaction": null,
+   "name": "Kasir Demo",
+   "num_orders": 0,
+   "revenue": 0.0
+  }
+ ],
+ "/orders": []
+}

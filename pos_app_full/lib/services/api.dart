@@ -22,7 +22,8 @@ class Api {
   }
 
   // ---------------- AUTH ----------------
-  static Future<Map<String, dynamic>> login(String email, String password) async {
+  static Future<Map<String, dynamic>> login(
+      String email, String password) async {
     final r = await http.post(
       Uri.parse("$baseUrl/auth/login"),
       headers: _headers(auth: false),
@@ -81,8 +82,8 @@ class Api {
           [Map<String, dynamic>? q]) async =>
       _handle(await http.get(_uri(path, q), headers: _headers()), err);
 
-  static Future<dynamic> _send(String method, String path,
-      Map<String, dynamic> body, String err) async {
+  static Future<dynamic> _send(
+      String method, String path, Map<String, dynamic> body, String err) async {
     final req = http.Request(method, _uri(path))
       ..headers.addAll(_headers())
       ..body = jsonEncode(body);
@@ -107,7 +108,8 @@ class Api {
 
   // ---------------- ORDERS ----------------
   static Future<Map<String, dynamic>> createOrder(
-      List<Map<String, dynamic>> items, {int? customerId}) async {
+      List<Map<String, dynamic>> items,
+      {int? customerId}) async {
     final Map<String, dynamic> body = {"items": items};
     if (customerId != null) body["customer_id"] = customerId;
     final r = await http.post(
@@ -143,7 +145,8 @@ class Api {
   static Future<void> createInventory(Map<String, dynamic> body) async =>
       await _send("POST", "/inventory", body, "Gagal menambah bahan");
 
-  static Future<void> updateInventory(int id, Map<String, dynamic> body) async =>
+  static Future<void> updateInventory(
+          int id, Map<String, dynamic> body) async =>
       await _send("PUT", "/inventory/$id", body, "Gagal memperbarui stok");
 
   static Future<void> deleteInventory(int id) async =>
@@ -151,8 +154,8 @@ class Api {
 
   // ---------------- REPORTS ----------------
   static Future<Map<String, dynamic>> dailyReport({int? branchId}) async =>
-      await _get("/reports/daily", "Gagal memuat laporan",
-          {"branch_id": branchId});
+      await _get(
+          "/reports/daily", "Gagal memuat laporan", {"branch_id": branchId});
 
   /// Ringkasan semua cabang (pendapatan & transaksi hari ini per cabang).
   static Future<Map<String, dynamic>> branchReport() async =>
@@ -165,21 +168,28 @@ class Api {
   /// copyFromBranchId: salin menu & stok dari cabang lain (null = mulai kosong)
   static Future<void> createBranch(String name,
           {String? address, String? phone, int? copyFromBranchId}) async =>
-      await _send("POST", "/branches", {
-        "name": name,
-        "address": address,
-        "phone": phone,
-        "copy_from_branch_id": copyFromBranchId,
-      }, "Gagal menambah cabang");
+      await _send(
+          "POST",
+          "/branches",
+          {
+            "name": name,
+            "address": address,
+            "phone": phone,
+            "copy_from_branch_id": copyFromBranchId,
+          },
+          "Gagal menambah cabang");
 
   /// Detail cabang, termasuk kode cabang (join_code) untuk pendaftaran kasir.
   static Future<Map<String, dynamic>> getBranch(int id) async =>
-      Map<String, dynamic>.from(await _get("/branches/$id", "Gagal memuat cabang"));
+      Map<String, dynamic>.from(
+          await _get("/branches/$id", "Gagal memuat cabang"));
 
   /// Ganti kode cabang; kode lama langsung tidak berlaku.
-  static Future<String> regenerateJoinCode(int branchId) async =>
-      (await _send("POST", "/branches/$branchId/join-code", {},
-          "Gagal mengganti kode"))["join_code"];
+  static Future<String> regenerateJoinCode(int branchId) async => (await _send(
+      "POST",
+      "/branches/$branchId/join-code",
+      {},
+      "Gagal mengganti kode"))["join_code"];
 
   static Future<void> approveCashier(int branchId, int userId) async =>
       await _send("POST", "/branches/$branchId/cashiers/$userId/approve", {},
@@ -201,7 +211,9 @@ class Api {
 
   static Future<void> createCashier(
           int branchId, String name, String email, String password) async =>
-      await _send("POST", "/branches/$branchId/cashiers",
+      await _send(
+          "POST",
+          "/branches/$branchId/cashiers",
           {"name": name, "email": email, "password": password},
           "Gagal membuat akun kasir");
 
@@ -218,7 +230,8 @@ class Api {
 
   // ---------------- CUSTOMERS (CRM) ----------------
   static Future<List<dynamic>> getCustomers() async {
-    final r = await http.get(Uri.parse("$baseUrl/customers"), headers: _headers());
+    final r =
+        await http.get(Uri.parse("$baseUrl/customers"), headers: _headers());
     if (r.statusCode == 200) return jsonDecode(r.body);
     throw Exception("Gagal memuat pelanggan");
   }
