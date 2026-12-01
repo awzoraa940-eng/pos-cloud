@@ -32,6 +32,9 @@ const kHeroGradient = LinearGradient(
 
 /// Tema global aplikasi: semua halaman otomatis memakai gaya yang seragam
 /// (kartu, input, tombol, navigasi, chip, dialog).
+/// Font aplikasi (sama dengan bawaan Android & web Flutter).
+const kFont = 'Roboto';
+
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.blueBottom,
@@ -43,7 +46,8 @@ ThemeData buildAppTheme() {
   OutlineInputBorder inBorder(Color c, [double w = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: c, width: w));
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+  final base =
+      ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: kFont);
   return base.copyWith(
     scaffoldBackgroundColor: AppColors.bg,
     textTheme: base.textTheme
@@ -55,7 +59,10 @@ ThemeData buildAppTheme() {
       scrolledUnderElevation: 2,
       centerTitle: false,
       titleTextStyle: TextStyle(
-          color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+          fontFamily: kFont,
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w600),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
@@ -76,7 +83,7 @@ ThemeData buildAppTheme() {
       errorBorder: inBorder(AppColors.red),
       focusedErrorBorder: inBorder(AppColors.red, 1.6),
       prefixIconColor: AppColors.muted,
-      labelStyle: const TextStyle(color: AppColors.muted),
+      labelStyle: const TextStyle(fontFamily: kFont, color: AppColors.muted),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -84,27 +91,31 @@ ThemeData buildAppTheme() {
         foregroundColor: Colors.white,
         elevation: 0,
         minimumSize: const Size(64, 46),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+        textStyle: const TextStyle(
+            fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 15),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 46),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle:
+            const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 46),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle:
+            const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-          textStyle: const TextStyle(fontWeight: FontWeight.w600)),
+          textStyle:
+              const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600)),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.green,
@@ -115,7 +126,10 @@ ThemeData buildAppTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       side: const BorderSide(color: AppColors.border),
       selectedColor: AppColors.blueBottom.withValues(alpha: 0.12),
-      labelStyle: const TextStyle(fontWeight: FontWeight.w500),
+      labelStyle: const TextStyle(
+          fontFamily: kFont,
+          color: AppColors.text,
+          fontWeight: FontWeight.w500),
     ),
     listTileTheme: const ListTileThemeData(
       iconColor: AppColors.blueMid,
@@ -129,6 +143,7 @@ ThemeData buildAppTheme() {
       height: 68,
       indicatorColor: AppColors.blueBottom.withValues(alpha: 0.12),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+          fontFamily: kFont,
           fontSize: 12,
           fontWeight: s.contains(WidgetState.selected)
               ? FontWeight.w700
@@ -147,8 +162,11 @@ ThemeData buildAppTheme() {
       selectedIconTheme: const IconThemeData(color: AppColors.blueBottom),
       unselectedIconTheme: const IconThemeData(color: AppColors.muted),
       selectedLabelTextStyle: const TextStyle(
-          color: AppColors.blueBottom, fontWeight: FontWeight.w700),
-      unselectedLabelTextStyle: const TextStyle(color: AppColors.muted),
+          fontFamily: kFont,
+          color: AppColors.blueBottom,
+          fontWeight: FontWeight.w700),
+      unselectedLabelTextStyle:
+          const TextStyle(fontFamily: kFont, color: AppColors.muted),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,

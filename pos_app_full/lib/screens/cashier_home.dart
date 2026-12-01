@@ -993,32 +993,30 @@ class SuccessScreen extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 24),
-                    Row(children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 52,
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(color: Colors.white70)),
-                            onPressed: () =>
-                                openOrderDetail(context, payment["order_id"]),
-                            icon: const Icon(Icons.receipt_long_rounded),
-                            label: const Text("Lihat Struk"),
-                          ),
+                    Column(children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          // SuccessScreen menggantikan PaymentScreen, jadi
+                          // cukup satu pop untuk kembali ke halaman kasir.
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.add_shopping_cart_rounded),
+                          label: const Text("Transaksi Baru"),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SizedBox(
-                          height: 52,
-                          child: ElevatedButton.icon(
-                            // SuccessScreen menggantikan PaymentScreen, jadi
-                            // cukup satu pop untuk kembali ke halaman kasir.
-                            onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.add_shopping_cart_rounded),
-                            label: const Text("Transaksi Baru"),
-                          ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white70)),
+                          onPressed: () =>
+                              openOrderDetail(context, payment["order_id"]),
+                          icon: const Icon(Icons.receipt_long_rounded),
+                          label: const Text("Lihat Struk"),
                         ),
                       ),
                     ]),

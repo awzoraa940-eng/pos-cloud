@@ -7,7 +7,9 @@ import 'join_branch.dart';
 import 'owner_home.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Petunjuk akun demo; bawaan hanya tampil saat pengembangan (debug).
+  final bool showDemoHint;
+  const LoginScreen({super.key, this.showDemoHint = kDebugMode});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -212,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         // Petunjuk akun demo hanya tampil saat pengembangan (debug),
         // tidak di APK/web yang dibagikan.
-        if (kDebugMode) ...[
+        if (widget.showDemoHint) ...[
           const SizedBox(height: 14),
           const Text(
             "Demo lokal: kasir@coffee.com / kasir123\natau pemilik@coffee.com / pemilik123",
