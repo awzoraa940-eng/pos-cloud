@@ -292,34 +292,332 @@ class _MenuTabState extends _CatalogState<MenuTab> {
         title: Text(item["name"],
             style: TextStyle(
                 decoration: available ? null : TextDecoration.lineThrough)),
-        subtitle: Text("${item["category"] ?? "-"} · "
-            "${rupiah(num.parse(item["price"].toString()))}"
-            "${available ? "" : " · HABIS"}"),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                "${item["category"] ?? "-"} · "
+                "${rupiah(num.parse(item["price"].toString()))}"
+                "${available ? "" : " · HABIS"}",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+            Text(_recipeInfo(item),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: (item["num_ingredients"] ?? 0) == 0
+                        ? Colors.orange.shade800
+                        : Colors.black54)),
+          ],
+        ),
+        isThreeLine: true,
         onTap: () => _edit(item),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Switch(
-              value: available,
-              activeThumbColor: AppColors.green,
-              onChanged: (on) => run(
-                  () =>
-                      Api.updateMenu(item["id"], {"is_available": on ? 1 : 0}),
-                  on ? "Menu tersedia" : "Menu ditandai habis"),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () async {
-                if (await confirmDelete(item["name"])) {
+            // Di layar lebar ada sakelar cepat; di HP lewat menu titik tiga.
+            if (isWide(context))
+              Switch(
+                value: available,
+                activeThumbColor: AppColors.green,
+                onChanged: (on) => _setAvailable(item, on),
+              ),
+            PopupMenuButton<String>(
+              onSelected: (v) async {
+                if (v == "toggle") {
+                  _setAvailable(item, !available);
+                } else if (v == "edit") {
+                  _edit(item);
+                } else if (v == "recipe") {
+                  final saved = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              RecipeScreen(menu: item, branchId: branchId!)));
+                  if (saved == true) reload();
+                } else if (v == "delete" && await confirmDelete(item["name"])) {
                   run(() => Api.deleteMenu(item["id"]), "Menu dihapus");
                 }
               },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                    value: "toggle",
+                    child:
+                        Text(available ? "Tandai habis" : "Tandai tersedia")),
+                const PopupMenuItem(value: "edit", child: Text("Ubah menu")),
+                const PopupMenuItem(value: "recipe", child: Text("Atur resep")),
+                const PopupMenuItem(value: "delete", child: Text("Hapus")),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+
+  void _setAvailable(Map item, bool on) => run(
+      () => Api.updateMenu(item["id"], {"is_available": on ? 1 : 0}),
+      on ? "Menu tersedia" : "Menu ditandai habis");
+
+  String _recipeInfo(Map item) {
+    final n = (item["num_ingredients"] as num?)?.toInt() ?? 0;
+    if (n == 0) return "Belum ada resep";
+    return "Stok cukup ${item["portions"]} porsi";
+  }
+}
+
+// =====================================================================
+// Resep menu: bahan baku per 1 porsi (stok berkurang otomatis saat terjual)
+// =====================================================================
+class RecipeScreen extends StatefulWidget {
+  final Map menu;
+  final int branchId;
+  const RecipeScreen({super.key, required this.menu, required this.branchId});
+  @override
+  State<RecipeScreen> createState() => _RecipeScreenState();
+}
+
+class _RecipeScreenState extends State<RecipeScreen> {
+  List<dynamic> _stock = [];
+  // inventory_id -> isian jumlah per porsi
+  final Map<int, TextEditingController> _rows = {};
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in _rows.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final stock = await Api.getInventory(branchId: widget.branchId);
+      final recipe = await Api.getRecipe(widget.menu["id"]);
+      if (!mounted) return;
+      setState(() {
+        _stock = stock;
+        for (final r in recipe) {
+          _rows[r["inventory_id"] as int] =
+              TextEditingController(text: _fmtNum(r["quantity"]));
+        }
+        _loading = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = errText(e);
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Map? _inv(int id) {
+    for (final s in _stock) {
+      if (s["id"] == id) return s as Map;
+    }
+    return null;
+  }
+
+  num _price() => num.tryParse(widget.menu["price"].toString()) ?? 0;
+
+  /// Biaya bahan (HPP) per porsi dari resep saat ini.
+  num get _cost {
+    num total = 0;
+    _rows.forEach((id, c) {
+      final q = _parseNum(c.text) ?? 0;
+      total += q * (num.tryParse("${_inv(id)?["cost_per_unit"]}") ?? 0);
+    });
+    return total;
+  }
+
+  Future<void> _add() async {
+    final free = _stock.where((s) => !_rows.containsKey(s["id"])).toList();
+    if (free.isEmpty) {
+      return showSnack(context, "Semua bahan sudah ada di resep ini");
+    }
+    final id = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text("Pilih bahan"),
+        children: [
+          for (final s in free)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, s["id"] as int),
+              child: Text("${s["name"]} (${s["unit"] ?? "-"})"),
+            ),
+        ],
+      ),
+    );
+    if (id != null) setState(() => _rows[id] = TextEditingController());
+  }
+
+  Future<void> _save() async {
+    final items = <Map<String, dynamic>>[];
+    for (final e in _rows.entries) {
+      final q = _parseNum(e.value.text);
+      if (q == null || q <= 0) {
+        return showSnack(
+            context, "Isi jumlah ${_inv(e.key)?["name"] ?? "bahan"} (> 0)",
+            error: true);
+      }
+      items.add({"inventory_id": e.key, "quantity": q});
+    }
+    setState(() => _saving = true);
+    try {
+      await Api.saveRecipe(widget.menu["id"], items);
+      if (!mounted) return;
+      showSnack(context, "Resep ${widget.menu["name"]} disimpan");
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) showSnack(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cost = _cost;
+    final price = _price();
+    final margin = price > 0 ? ((price - cost) / price * 100) : 0;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text("Resep ${widget.menu["name"]}",
+            overflow: TextOverflow.ellipsis),
+        backgroundColor: AppColors.blueBottom,
+        foregroundColor: Colors.white,
+      ),
+      floatingActionButton: _loading
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _saving ? null : _save,
+              backgroundColor: AppColors.green,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.save),
+              label: const Text("Simpan Resep"),
+            ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Text("Error: $_error"))
+              : Bounded(
+                  maxWidth: 640,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    children: [
+                      const Text(
+                          "Bahan untuk 1 porsi. Saat menu ini terjual, stok "
+                          "berkurang otomatis sebesar jumlah x porsi terjual.",
+                          style: TextStyle(color: Colors.black54)),
+                      const SizedBox(height: 12),
+                      if (_rows.isEmpty)
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text(
+                                "Belum ada bahan. Menu tanpa resep tidak "
+                                "mengurangi stok.",
+                                textAlign: TextAlign.center),
+                          ),
+                        ),
+                      for (final e in _rows.entries)
+                        _ingredientRow(e.key, e.value),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _add,
+                        icon: const Icon(Icons.add),
+                        label: const Text("Tambah bahan"),
+                      ),
+                      const SizedBox(height: 16),
+                      Card(
+                        color: AppColors.card,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(children: [
+                            _kv("Harga jual", rupiah(price)),
+                            _kv("Biaya bahan (HPP) / porsi", rupiah(cost)),
+                            _kv("Margin kotor",
+                                "${rupiah(price - cost)} (${margin.toStringAsFixed(0)}%)"),
+                          ]),
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                            "Contoh: Matcha Latte = Susu 0.2 liter + Gula 0.015 kg.",
+                            style:
+                                TextStyle(color: Colors.black54, fontSize: 12)),
+                      ),
+                    ],
+                  ),
+                ),
+    );
+  }
+
+  Widget _ingredientRow(int id, TextEditingController ctrl) {
+    final inv = _inv(id);
+    final unit = inv?["unit"]?.toString();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(inv?["name"] ?? "?",
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text("Stok: ${_fmtNum(inv?["quantity"] ?? 0)} ${unit ?? ""}",
+                    style:
+                        const TextStyle(color: Colors.black54, fontSize: 12)),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 120,
+            child: TextField(
+              controller: ctrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: "Jumlah",
+                suffixText: unit,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          IconButton(
+            tooltip: "Hapus bahan",
+            icon: const Icon(Icons.close),
+            onPressed: () => setState(() => _rows.remove(id)?.dispose()),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _kv(String k, String v) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Expanded(
+              child: Text(k, style: const TextStyle(color: Colors.black54))),
+          Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ]),
+      );
 }
 
 // =====================================================================

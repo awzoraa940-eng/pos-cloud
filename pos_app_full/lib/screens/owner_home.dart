@@ -4,6 +4,7 @@ import '../theme.dart';
 import 'login_screen.dart';
 import 'branches.dart';
 import 'catalog.dart';
+import 'customers.dart';
 
 class OwnerHome extends StatefulWidget {
   final String name;
@@ -28,12 +29,14 @@ class _OwnerHomeState extends State<OwnerHome> {
       const BranchesTab(),
       const MenuTab(),
       const StockTab(),
+      const CustomersTab(),
     ];
     const dest = [
       (Icons.dashboard_outlined, Icons.dashboard, "Dashboard"),
       (Icons.storefront_outlined, Icons.storefront, "Cabang"),
       (Icons.restaurant_menu_outlined, Icons.restaurant_menu, "Menu"),
       (Icons.inventory_2_outlined, Icons.inventory_2, "Stok"),
+      (Icons.people_alt_outlined, Icons.people_alt, "Pelanggan"),
     ];
     final wide = isWide(context);
     final extended = MediaQuery.sizeOf(context).width >= 1100;

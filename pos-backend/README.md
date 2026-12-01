@@ -86,12 +86,27 @@ Struktur: **Pemilik (1) ──< Cabang (N) ──< Kasir (N)**.
      **Setujui** di halaman cabang. Pemilik bisa menolak pendaftaran atau
      mengganti kode cabang kapan saja (kode lama langsung tidak berlaku).
 
+- **CRM pelanggan.** Kasir memilih atau mendaftarkan pelanggan saat
+  pembayaran; pelanggan mendapat poin loyalitas `L = ⌊T / 1000⌋`. Pelanggan
+  berlaku di semua cabang. Ada daftar pelanggan (cari nama/no. HP), detail
+  poin, jumlah kunjungan, total belanja, dan riwayat belanja.
+- **Stok berkurang otomatis (resep).** Tiap menu punya resep bahan per porsi
+  (mis. Matcha Latte = Susu 0.2 liter + Gula 0.015 kg). Saat pembayaran
+  berhasil, stok berkurang `B_j = Σ r_ij × q_i` dan biaya bahan (COGS)
+  transaksi dicatat. Transaksi ditolak bila stok tidak cukup; kasir melihat
+  label "Sisa N porsi" / "Stok habis". Menu tanpa resep tidak mengurangi stok.
+- **Riwayat & pembatalan transaksi.** Kasir melihat riwayat per tanggal,
+  struk lengkap (bisa disalin untuk WhatsApp), dan bisa membatalkan transaksi
+  hari ini dengan alasan. Pembatalan transaksi lunas mengembalikan stok dan
+  menarik kembali poin pelanggan. Pemilik bisa membatalkan kapan saja.
+
 **Sudah punya database lama?** Jangan import ulang `schema.sql` (data akan
 terhapus). Jalankan migrasi yang belum pernah dijalankan, berurutan:
 ```bash
 python migrate.py migrations/001_multi_cabang.sql       # bila belum multi-cabang
 python migrate.py migrations/002_menu_stok_per_cabang.sql
 python migrate.py migrations/003_kode_cabang.sql
+python migrate.py migrations/004_crm_resep_riwayat.sql
 python seed.py
 ```
 Transaksi lama dipindahkan ke "Cabang 1 - Pusat"; menu & stok lama disalin ke
@@ -112,6 +127,13 @@ Endpoint baru:
 | POST   | `/branches/<id>/cashiers/<user_id>/approve`| Setujui kasir yang mendaftar dengan kode     |
 | DELETE | `/branches/<id>/cashiers/<user_id>`        | Tolak pendaftaran (hanya yang belum disetujui) |
 | POST   | `/auth/join` (publik)                      | Kasir daftar `{name, email, password, join_code}` |
+| GET    | `/customers?q=`                            | Cari pelanggan + statistik belanja           |
+| PUT    | `/customers/<id>`                          | Ubah pelanggan `{name, phone, email}`        |
+| GET    | `/customers/<id>/history`                  | Riwayat belanja pelanggan (semua cabang)     |
+| GET    | `/menu/<id>/recipe`                        | Resep menu (bahan per porsi)                 |
+| PUT    | `/menu/<id>/recipe`                        | Simpan resep `{items:[{inventory_id, quantity}]}` (pemilik) |
+| GET    | `/orders/<id>`                             | Struk lengkap: item, pembayaran, pelanggan, info batal |
+| POST   | `/orders/<id>/cancel`                      | Batalkan `{reason}`; stok & poin dikembalikan |
 | GET    | `/reports/branches?date=`                  | Ringkasan pendapatan semua cabang            |
 | GET    | `/reports/daily?branch_id=&date=`          | Laporan harian (gabungan / per cabang)       |
 | GET    | `/orders?branch_id=&user_id=&date=`        | Daftar transaksi untuk pemantauan            |
@@ -210,9 +232,12 @@ GET /customers/1/points
 - Endpoint sesuai **Tabel 4.3**.
 - Modul CRM (poin loyalitas) sesuai **CD 4.5**.
 
-> Pengurangan stok pada prototipe ini bersifat representatif. Untuk perhitungan
-> COGS berbasis resep (RecipeItem), modul resep dapat ditambahkan pada
-> pengembangan lanjutan.
+> Stok bahan baku berkurang otomatis sesuai resep tiap menu (tabel `recipes`),
+> dan pemakaian bahan per transaksi dicatat di `order_stock_usage` beserta
+> biayanya (kolom `orders.cogs`).
+>
+> Jam transaksi memakai WIB (`DB_TIME_ZONE`, default `+07:00`), walaupun
+> server database cloud berjalan dengan UTC.
 
 ---
 

@@ -29,6 +29,7 @@ def _conn_options():
         database=Config.DB_NAME,
         autocommit=True,          # transaksi dibuka eksplisit di get_connection()
         connection_timeout=15,
+        time_zone=Config.DB_TIME_ZONE,  # jam & CURDATE() mengikuti WIB
     )
     if Config.DB_SSL_CA:
         ca = Config.DB_SSL_CA

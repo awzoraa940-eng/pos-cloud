@@ -95,8 +95,13 @@ CREATE TABLE orders (
     subtotal     DECIMAL(12,2) NOT NULL DEFAULT 0,
     tax          DECIMAL(12,2) NOT NULL DEFAULT 0,
     total        DECIMAL(12,2) NOT NULL DEFAULT 0,
+    cogs         DECIMAL(12,2) NOT NULL DEFAULT 0, -- biaya bahan terpakai (dari resep)
+    points_added INT NOT NULL DEFAULT 0,           -- poin loyalitas dari transaksi ini
     status       ENUM('pending','paid','cancelled') NOT NULL DEFAULT 'pending',
     order_time   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    cancel_reason VARCHAR(255) NULL,               -- alasan pembatalan
+    cancelled_at TIMESTAMP NULL,
+    cancelled_by INT NULL,                         -- user yang membatalkan
     FOREIGN KEY (user_id)     REFERENCES users(id)     ON DELETE SET NULL,
     FOREIGN KEY (branch_id)   REFERENCES branches(id)  ON DELETE RESTRICT,
     FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL
@@ -125,9 +130,32 @@ CREATE TABLE payments (
     method         ENUM('cash','qris','debit_kredit','transfer_bank') NOT NULL,
     amount_paid    DECIMAL(12,2) NOT NULL,
     change_amount  DECIMAL(12,2) NOT NULL DEFAULT 0,
-    status         ENUM('pending','success','failed') NOT NULL DEFAULT 'success',
+    status         ENUM('pending','success','failed','refunded') NOT NULL DEFAULT 'success',
     payment_time   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+-- Resep: bahan baku untuk 1 porsi menu (satuan mengikuti bahan, mis. 0.018 kg).
+-- Saat pembayaran berhasil, stok berkurang sesuai resep x jumlah porsi.
+CREATE TABLE recipes (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    menu_id      INT NOT NULL,
+    inventory_id INT NOT NULL,
+    quantity     DECIMAL(12,3) NOT NULL,
+    UNIQUE KEY uq_recipe (menu_id, inventory_id),
+    FOREIGN KEY (menu_id)      REFERENCES menu(id)      ON DELETE CASCADE,
+    FOREIGN KEY (inventory_id) REFERENCES inventory(id) ON DELETE CASCADE
+);
+
+-- Bahan yang terpakai per transaksi (dasar COGS & pengembalian stok saat batal).
+CREATE TABLE order_stock_usage (
+    id            INT AUTO_INCREMENT PRIMARY KEY,
+    order_id      INT NOT NULL,
+    inventory_id  INT,
+    quantity      DECIMAL(12,3) NOT NULL,
+    cost          DECIMAL(12,2) NOT NULL DEFAULT 0,
+    FOREIGN KEY (order_id)     REFERENCES orders(id)    ON DELETE CASCADE,
+    FOREIGN KEY (inventory_id) REFERENCES inventory(id) ON DELETE SET NULL
 );
 
 -- ============================================================
@@ -138,7 +166,7 @@ CREATE TABLE payments (
 -- bila ingin diisi manual lihat README -> jalankan seed.py)
 
 -- Menu & stok bahan baku dibuat PER CABANG oleh seed.py
--- (lihat MENU_DEFAULT dan STOK_DEFAULT di seed.py).
+-- (lihat MENU_DEFAULT, STOK_DEFAULT, dan RESEP_DEFAULT di app/catalog.py).
 
 -- Pelanggan contoh (modul CRM)
 INSERT INTO customers (name, phone, email, loyalty_points) VALUES

@@ -2,7 +2,8 @@
 
 Menghitung kembalian (K = U - T) untuk pembayaran tunai dan menambahkan
 poin loyalitas (L = floor(T / d)) ke pelanggan terdaftar setelah pembayaran
-berhasil. Semua operasi dalam satu transaksi basis data.
+berhasil, serta mengurangi stok bahan baku sesuai resep menu.
+Semua operasi dalam satu transaksi basis data.
 """
 import math
 from flask import Blueprint, request, jsonify, current_app
@@ -10,6 +11,7 @@ from werkzeug.exceptions import HTTPException
 
 from ..db import get_connection, query
 from ..auth_utils import token_required, ensure_order_access
+from ..stock import consume, StockError
 
 bp = Blueprint("payments", __name__, url_prefix="/payments")
 
@@ -30,13 +32,16 @@ def create_payment():
     conn = get_connection()
     cur = conn.cursor(dictionary=True)
     try:
-        cur.execute("SELECT * FROM orders WHERE id=%s", (order_id,))
+        # FOR UPDATE: cegah pesanan yang sama dibayar dua kali bersamaan
+        cur.execute("SELECT * FROM orders WHERE id=%s FOR UPDATE", (order_id,))
         order = cur.fetchone()
         if not order:
             return jsonify({"error": "Pesanan tidak ditemukan"}), 404
         ensure_order_access(order)
         if order["status"] == "paid":
             return jsonify({"error": "Pesanan sudah dibayar"}), 400
+        if order["status"] == "cancelled":
+            return jsonify({"error": "Pesanan sudah dibatalkan"}), 400
 
         total = float(order["total"])
 
@@ -62,9 +67,16 @@ def create_payment():
         # 2) Tandai order sebagai paid
         cur.execute("UPDATE orders SET status='paid' WHERE id=%s", (order_id,))
 
-        # 3) Tambah poin loyalitas bila ada pelanggan terdaftar
-        #    (Pengurangan stok mengikuti resep/RecipeItem pada pengembangan lanjutan.)
+        # 3) Kurangi stok bahan baku sesuai resep (B_j = Σ r_ij × q_i)
+        try:
+            cogs, low_stock = consume(cur, order_id)
+        except StockError as e:
+            conn.rollback()
+            return jsonify({"error": str(e)}), 400
+
+        # 4) Tambah poin loyalitas bila ada pelanggan terdaftar (L = ⌊T / d⌋)
         points_added = 0
+        customer = None
         if order["customer_id"]:
             divisor = current_app.config["POINT_DIVISOR"]
             points_added = int(math.floor(total / divisor))
@@ -72,7 +84,12 @@ def create_payment():
                 "UPDATE customers SET loyalty_points = loyalty_points + %s WHERE id=%s",
                 (points_added, order["customer_id"]),
             )
+            cur.execute("SELECT id, name, loyalty_points FROM customers WHERE id=%s",
+                        (order["customer_id"],))
+            customer = cur.fetchone()
 
+        cur.execute("UPDATE orders SET cogs=%s, points_added=%s WHERE id=%s",
+                    (cogs, points_added, order_id))
         conn.commit()
         return jsonify({
             "payment_id": payment_id,
@@ -82,6 +99,8 @@ def create_payment():
             "amount_paid": paid,
             "change": change,
             "loyalty_points_added": points_added,
+            "customer": customer,
+            "low_stock": low_stock,
             "status": "success",
         }), 201
     except HTTPException:
@@ -98,15 +117,9 @@ def create_payment():
 @bp.route("/<int:order_id>/receipt", methods=["GET"])
 @token_required()
 def receipt(order_id):
-    """Data struk untuk ditampilkan/dicetak."""
-    order = query("SELECT * FROM orders WHERE id=%s", (order_id,), fetch="one")
+    """Data struk untuk ditampilkan/dicetak (sama dengan GET /orders/<id>)."""
+    from .orders import order_detail
+    order = order_detail(order_id)
     if not order:
         return jsonify({"error": "Pesanan tidak ditemukan"}), 404
-    ensure_order_access(order)
-    items = query(
-        "SELECT oi.quantity, oi.price, oi.subtotal, m.name "
-        "FROM order_items oi LEFT JOIN menu m ON m.id=oi.menu_id "
-        "WHERE oi.order_id=%s", (order_id,))
-    payment = query("SELECT * FROM payments WHERE order_id=%s ORDER BY id DESC",
-                    (order_id,), fetch="one")
-    return jsonify({"order": order, "items": items, "payment": payment})
+    return jsonify(order)

@@ -56,6 +56,9 @@ class Config:
     DB_SSL_CA = os.getenv("DB_SSL_CA") or None
     # Jumlah koneksi yang disimpan & dipakai ulang per proses
     DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", 3))
+    # Zona waktu sesi database. Server cloud memakai UTC; agar jam transaksi
+    # dan "hari ini" (CURDATE) sesuai jam toko, sesi diset ke WIB (+07:00).
+    DB_TIME_ZONE = os.getenv("DB_TIME_ZONE", "+07:00")
 
     # Kunci tanda tangan token login (JWT). Bila tidak diisi / masih teks contoh,
     # diturunkan otomatis dari password database (tetap rahasia & stabil antar

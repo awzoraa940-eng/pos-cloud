@@ -14,6 +14,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pos_app/screens/branches.dart';
 import 'package:pos_app/screens/cashier_home.dart';
+import 'package:pos_app/screens/catalog.dart';
+import 'package:pos_app/screens/customers.dart';
+import 'package:pos_app/screens/orders.dart';
 import 'package:pos_app/screens/join_branch.dart';
 import 'package:pos_app/screens/login_screen.dart';
 import 'package:pos_app/screens/owner_home.dart';
@@ -22,21 +25,33 @@ final _fixtures =
     jsonDecode(File('test/fixtures.json').readAsStringSync()) as Map;
 
 final _mock = MockClient((req) async {
-  var path = req.url.path;
-  if (RegExp(r'^/branches/\d+$').hasMatch(path)) path = '/branches/1';
-  if (RegExp(r'^/branches/\d+/cashiers$').hasMatch(path)) {
-    path = '/branches/1/cashiers';
-  }
-  var body = _fixtures[path];
+  final raw = req.url.path;
+  final path = raw.replaceAll(RegExp(r'/\d+'), '/:id');
+  dynamic body = _fixtures[path];
   if (body == null) return http.Response('{"error":"tidak ada"}', 404);
   if (path == '/menu') {
+    body = [for (final m in body as List) Map.of(m as Map)];
+    // variasi stok: satu menu habis, satu tinggal sedikit
+    body[1]['portions'] = 0;
+    body[2]['portions'] = 3;
     // satu menu bernama panjang untuk menguji teks yang terpotong rapi
-    body = [...body as List];
     body.add({
-      ...body.first as Map,
+      ...body.first,
       'id': 999,
       'name': 'Es Kopi Susu Gula Aren Spesial Ukuran Besar'
     });
+  }
+  if (raw == '/orders/2') {
+    // contoh struk transaksi yang dibatalkan
+    body = {
+      ...body as Map,
+      'id': 2,
+      'status': 'cancelled',
+      'cancel_reason': 'Salah input menu',
+      'cancelled_by_name': 'Kasir Demo',
+      'cancelled_at': body['order_time'],
+      'can_cancel': false,
+    };
   }
   return http.Response(jsonEncode(body), 200,
       headers: {'content-type': 'application/json'});
@@ -75,16 +90,29 @@ void main() {
         const BranchDetailScreen(branchId: 1, name: 'Cabang 1 - Pusat'),
     'kasir': () =>
         const CashierHome(name: 'Kasir Satu', branchName: 'Cabang 1 - Pusat'),
-    'pembayaran': () => const PaymentScreen(items: [
-          {'menu_id': 1, 'qty': 2}
+    'pembayaran': () => const PaymentScreen(lines: [
+          CartLine(1, 'Matcha Latte', 25000, 2),
+          CartLine(2, 'Es Kopi Susu Gula Aren Spesial Ukuran Besar', 22000, 1),
         ]),
     'sukses': () => const SuccessScreen(payment: {
+          'order_id': 1,
           'method': 'cash',
           'total': 72000,
           'amount_paid': 100000,
           'change': 28000,
           'loyalty_points_added': 72,
+          'customer': {'id': 1, 'name': 'Budi Santoso', 'loyalty_points': 172},
+          'low_stock': ['Susu', 'Gula'],
         }),
+    'riwayat': () => const OrderHistoryScreen(),
+    'struk': () => const OrderDetailScreen(orderId: 1),
+    'struk_batal': () => const OrderDetailScreen(orderId: 2),
+    'pelanggan': () => const CustomersScreen(),
+    'pelanggan_detail': () => const CustomerDetailScreen(customerId: 1),
+    'resep': () => RecipeScreen(
+        menu: (_fixtures['/menu'] as List)
+            .firstWhere((m) => m['name'] == 'Matcha Latte') as Map,
+        branchId: 1),
   };
 
   for (final s in _sizes.entries) {
@@ -107,15 +135,15 @@ void main() {
 
         if (sc.key == 'kasir') {
           // tambah satu item agar bar total & tombol Bayar muncul
-          await tester.tap(find.byIcon(Icons.add_circle).first);
+          await tester.tap(find.byTooltip('Tambah').first);
           await tester.pumpAndSettle();
         }
         await expectLater(find.byType(MaterialApp),
             matchesGoldenFile('goldens/${sc.key}_${s.key}.png'));
 
         if (sc.key == 'pemilik_dashboard') {
-          // tab lain milik pemilik: Cabang, Menu, Stok
-          for (final tab in ['Cabang', 'Menu', 'Stok']) {
+          // tab lain milik pemilik
+          for (final tab in ['Cabang', 'Menu', 'Stok', 'Pelanggan']) {
             await http.runWithClient(() async {
               await tester.tap(find.text(tab).last);
               await tester.pumpAndSettle();
@@ -125,6 +153,16 @@ void main() {
                 matchesGoldenFile(
                     'goldens/pemilik_${tab.toLowerCase()}_${s.key}.png'));
           }
+        }
+
+        if (sc.key == 'pembayaran') {
+          // lembar pemilihan pelanggan
+          await http.runWithClient(() async {
+            await tester.tap(find.text('Pelanggan umum'));
+            await tester.pumpAndSettle();
+          }, () => _mock);
+          await expectLater(find.byType(MaterialApp),
+              matchesGoldenFile('goldens/pilih_pelanggan_${s.key}.png'));
         }
       });
     }

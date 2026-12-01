@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/api.dart';
 import '../theme.dart';
+import 'orders.dart' show OrderTile, openOrderDetail;
 
 /// Multi-cabang: pemilik memantau seluruh cabang & akun kasir tiap cabang.
 ///
@@ -709,25 +710,14 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
             padding: EdgeInsets.all(12),
             child: Text("Belum ada transaksi hari ini."),
           ),
-        ..._orders.map((o) {
-          final status = o["status"];
-          final color = status == "paid"
-              ? AppColors.green
-              : status == "cancelled"
-                  ? Colors.red
-                  : Colors.orange;
-          return Card(
-            child: ListTile(
-              dense: true,
-              leading: Icon(Icons.receipt_long, color: color),
-              title: Text("#${o["id"]} · ${o["cashier_name"] ?? "-"}"),
-              subtitle: Text("${_time(o["order_time"])} · "
-                  "${o["payment_method"] ?? status}"),
-              trailing: Text(rupiah(num.parse(o["total"].toString())),
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          );
-        }),
+        for (final o in _orders)
+          OrderTile(
+            order: o,
+            showCashier: true,
+            onTap: () async {
+              if (await openOrderDetail(context, o["id"])) _load();
+            },
+          ),
       ],
     ));
   }

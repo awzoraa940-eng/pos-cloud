@@ -223,16 +223,54 @@ class Api {
       await _send("PUT", "/branches/$branchId/cashiers/$userId", body,
           "Gagal memperbarui kasir");
 
-  /// Daftar transaksi hari ini (bisa difilter per cabang / per kasir).
-  static Future<List<dynamic>> getOrders({int? branchId, int? userId}) async =>
+  /// Daftar transaksi per tanggal (default hari ini), bisa difilter per
+  /// cabang / per kasir. date: "YYYY-MM-DD".
+  static Future<List<dynamic>> getOrders(
+          {int? branchId, int? userId, String? date}) async =>
       await _get("/orders", "Gagal memuat transaksi",
-          {"branch_id": branchId, "user_id": userId});
+          {"branch_id": branchId, "user_id": userId, "date": date});
+
+  /// Detail transaksi untuk struk: item, pembayaran, pelanggan, info batal.
+  static Future<Map<String, dynamic>> getOrder(int id) async =>
+      Map<String, dynamic>.from(
+          await _get("/orders/$id", "Gagal memuat transaksi"));
+
+  /// Batalkan transaksi. Transaksi lunas wajib diberi alasan; stok bahan
+  /// dikembalikan & poin pelanggan ditarik kembali.
+  static Future<void> cancelOrder(int id, String reason) async => await _send(
+      "POST", "/orders/$id/cancel", {"reason": reason}, "Gagal membatalkan");
+
+  // ---------------- RESEP MENU ----------------
+  static Future<List<dynamic>> getRecipe(int menuId) async =>
+      await _get("/menu/$menuId/recipe", "Gagal memuat resep");
+
+  /// items: [{"inventory_id": 1, "quantity": 0.018}, ...]
+  static Future<void> saveRecipe(
+          int menuId, List<Map<String, dynamic>> items) async =>
+      await _send("PUT", "/menu/$menuId/recipe", {"items": items},
+          "Gagal menyimpan resep");
 
   // ---------------- CUSTOMERS (CRM) ----------------
-  static Future<List<dynamic>> getCustomers() async {
-    final r =
-        await http.get(Uri.parse("$baseUrl/customers"), headers: _headers());
-    if (r.statusCode == 200) return jsonDecode(r.body);
-    throw Exception("Gagal memuat pelanggan");
-  }
+  /// Daftar pelanggan + statistik (kunjungan, total belanja). q: nama / no. HP
+  static Future<List<dynamic>> getCustomers({String? q}) async => await _get(
+      "/customers",
+      "Gagal memuat pelanggan",
+      {"q": (q == null || q.isEmpty) ? null : q});
+
+  static Future<Map<String, dynamic>> getCustomer(int id) async =>
+      Map<String, dynamic>.from(
+          await _get("/customers/$id", "Gagal memuat pelanggan"));
+
+  /// body: name, phone, email. Mengembalikan data pelanggan baru.
+  static Future<Map<String, dynamic>> createCustomer(
+          Map<String, dynamic> body) async =>
+      Map<String, dynamic>.from((await _send(
+          "POST", "/customers", body, "Gagal menambah pelanggan"))["customer"]);
+
+  static Future<void> updateCustomer(int id, Map<String, dynamic> body) async =>
+      await _send("PUT", "/customers/$id", body, "Gagal memperbarui pelanggan");
+
+  /// Riwayat belanja pelanggan di semua cabang.
+  static Future<List<dynamic>> customerHistory(int id) async =>
+      await _get("/customers/$id/history", "Gagal memuat riwayat");
 }

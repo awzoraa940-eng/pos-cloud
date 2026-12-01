@@ -12,6 +12,7 @@ from flask import Blueprint, request, jsonify, current_app
 
 from ..db import get_connection, query
 from ..auth_utils import token_required, branch_scope, ensure_order_access
+from ..stock import needs_for_order, shortage_message, restore
 
 bp = Blueprint("orders", __name__, url_prefix="/orders")
 
@@ -30,6 +31,9 @@ def create_order():
                                  "yang dapat membuat transaksi"}), 403
     if not items:
         return jsonify({"error": "items tidak boleh kosong"}), 400
+    if customer_id and not query("SELECT id FROM customers WHERE id=%s",
+                                 (customer_id,), fetch="one"):
+        return jsonify({"error": "Pelanggan tidak ditemukan"}), 404
 
     tax_rate = current_app.config["TAX_RATE"]
 
@@ -77,6 +81,12 @@ def create_order():
                 (order_id, ln["menu_id"], ln["qty"], ln["price"], ln["subtotal"]),
             )
 
+        # 5) Cek stok bahan sesuai resep (stok baru dikurangi saat dibayar)
+        msg = shortage_message(needs_for_order(cur, order_id))
+        if msg:
+            conn.rollback()
+            return jsonify({"error": msg}), 400
+
         conn.commit()
         return jsonify({
             "order_id": order_id,
@@ -96,7 +106,7 @@ def create_order():
 @bp.route("", methods=["GET"])
 @token_required()
 def list_orders():
-    """Daftar transaksi untuk pemantauan.
+    """Daftar transaksi untuk pemantauan & riwayat kasir.
 
     Parameter opsional: ?branch_id=  ?user_id= (kasir)  ?date=YYYY-MM-DD
     (default hari ini)  ?status=paid|pending|cancelled  ?limit= (default 100).
@@ -119,40 +129,125 @@ def list_orders():
 
     rows = query(
         "SELECT o.id, o.total, o.status, o.order_time, o.branch_id, o.user_id, "
+        "o.customer_id, c.name AS customer_name, o.points_added, "
         "b.name AS branch_name, u.name AS cashier_name, p.method AS payment_method "
         "FROM orders o "
         "LEFT JOIN branches b ON b.id = o.branch_id "
         "LEFT JOIN users u ON u.id = o.user_id "
-        "LEFT JOIN payments p ON p.order_id = o.id AND p.status = 'success' "
-        f"WHERE {' AND '.join(conds)} ORDER BY o.order_time DESC LIMIT {limit}",
+        "LEFT JOIN customers c ON c.id = o.customer_id "
+        "LEFT JOIN payments p ON p.id = "
+        "(SELECT MAX(id) FROM payments WHERE order_id = o.id) "
+        f"WHERE {' AND '.join(conds)} ORDER BY o.order_time DESC, o.id DESC "
+        f"LIMIT {limit}",
         params)
     return jsonify(rows)
+
+
+def order_detail(order_id):
+    """Detail lengkap pesanan untuk struk & riwayat: item, pembayaran,
+    pelanggan, kasir, cabang, dan info pembatalan. None bila tidak ada."""
+    order = query(
+        "SELECT o.*, b.name AS branch_name, b.address AS branch_address, "
+        "u.name AS cashier_name, c.name AS customer_name, "
+        "c.phone AS customer_phone, c.loyalty_points AS customer_points, "
+        "x.name AS cancelled_by_name "
+        "FROM orders o "
+        "LEFT JOIN branches b ON b.id = o.branch_id "
+        "LEFT JOIN users u ON u.id = o.user_id "
+        "LEFT JOIN customers c ON c.id = o.customer_id "
+        "LEFT JOIN users x ON x.id = o.cancelled_by "
+        "WHERE o.id=%s", (order_id,), fetch="one")
+    if not order:
+        return None
+    ensure_order_access(order)
+    order["items"] = query(
+        "SELECT oi.quantity, oi.price, oi.subtotal, oi.menu_id, "
+        "COALESCE(m.name, '(menu dihapus)') AS name "
+        "FROM order_items oi LEFT JOIN menu m ON m.id = oi.menu_id "
+        "WHERE oi.order_id=%s ORDER BY oi.id", (order_id,))
+    order["payment"] = query(
+        "SELECT method, amount_paid, change_amount, status, payment_time "
+        "FROM payments WHERE order_id=%s ORDER BY id DESC LIMIT 1",
+        (order_id,), fetch="one")
+    block = _cancel_block_reason(order)
+    order["can_cancel"] = block is None
+    order["cancel_block_reason"] = block
+    return order
+
+
+def _cancel_block_reason(order):
+    """None bila pengguna saat ini boleh membatalkan pesanan; selain itu alasannya."""
+    if order["status"] == "cancelled":
+        return "Transaksi sudah dibatalkan"
+    if request.user.get("role") == "kasir" and order["status"] == "paid":
+        # kasir hanya boleh membatalkan transaksi lunas di hari yang sama
+        row = query("SELECT DATE(order_time) = CURDATE() AS today FROM orders "
+                    "WHERE id=%s", (order["id"],), fetch="one")
+        if not row["today"]:
+            return ("Kasir hanya bisa membatalkan transaksi hari ini. "
+                    "Hubungi pemilik untuk transaksi sebelumnya.")
+    return None
 
 
 @bp.route("/<int:order_id>", methods=["GET"])
 @token_required()
 def get_order(order_id):
-    order = query("SELECT * FROM orders WHERE id=%s", (order_id,), fetch="one")
+    order = order_detail(order_id)
     if not order:
         return jsonify({"error": "Pesanan tidak ditemukan"}), 404
-    ensure_order_access(order)
-    order["items"] = query(
-        "SELECT oi.*, m.name FROM order_items oi "
-        "LEFT JOIN menu m ON m.id = oi.menu_id WHERE oi.order_id=%s",
-        (order_id,),
-    )
     return jsonify(order)
 
 
 @bp.route("/<int:order_id>/cancel", methods=["POST"])
 @token_required()
 def cancel_order(order_id):
+    """Membatalkan pesanan.
+
+    - Belum dibayar : cukup ditandai batal.
+    - Sudah dibayar : stok bahan dikembalikan, poin loyalitas pelanggan
+      ditarik kembali, pembayaran ditandai 'refunded'. Wajib ada alasan.
+      Kasir hanya untuk transaksi hari ini; pemilik kapan saja.
+    """
+    d = request.get_json(silent=True) or {}
+    reason = (d.get("reason") or "").strip()[:255]
     order = query("SELECT * FROM orders WHERE id=%s", (order_id,), fetch="one")
     if not order:
         return jsonify({"error": "Pesanan tidak ditemukan"}), 404
     ensure_order_access(order)
-    if order["status"] == "paid":
-        return jsonify({"error": "Pesanan sudah dibayar, tidak bisa dibatalkan"}), 400
-    from ..db import execute
-    execute("UPDATE orders SET status='cancelled' WHERE id=%s", (order_id,))
-    return jsonify({"message": "Pesanan dibatalkan"})
+    blocked = _cancel_block_reason(order)
+    if blocked:
+        return jsonify({"error": blocked}), 400
+    paid = order["status"] == "paid"
+    if paid and not reason:
+        return jsonify({"error": "Alasan pembatalan wajib diisi"}), 400
+
+    conn = get_connection()
+    cur = conn.cursor(dictionary=True)
+    try:
+        # kunci baris pesanan agar tidak dibatalkan dua kali bersamaan
+        cur.execute("SELECT status FROM orders WHERE id=%s FOR UPDATE", (order_id,))
+        if cur.fetchone()["status"] != order["status"]:
+            conn.rollback()
+            return jsonify({"error": "Status transaksi berubah, muat ulang"}), 409
+        if paid:
+            restore(cur, order_id)
+            if order["customer_id"] and order["points_added"]:
+                cur.execute("UPDATE customers SET loyalty_points = "
+                            "GREATEST(loyalty_points - %s, 0) WHERE id=%s",
+                            (order["points_added"], order["customer_id"]))
+            cur.execute("UPDATE payments SET status='refunded' "
+                        "WHERE order_id=%s AND status='success'", (order_id,))
+        cur.execute(
+            "UPDATE orders SET status='cancelled', cancel_reason=%s, "
+            "cancelled_at=NOW(), cancelled_by=%s WHERE id=%s",
+            (reason or None, request.user.get("user_id"), order_id))
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        cur.close()
+        conn.close()
+    return jsonify({"message": "Transaksi dibatalkan",
+                    "stock_restored": paid,
+                    "points_removed": (order["points_added"] or 0) if paid else 0})
