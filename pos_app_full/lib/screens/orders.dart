@@ -9,8 +9,8 @@ import 'branches.dart' show errText, showSnack;
 Color statusColor(dynamic s) => s == "paid"
     ? AppColors.green
     : s == "cancelled"
-        ? Colors.red
-        : Colors.orange;
+        ? AppColors.red
+        : AppColors.orange;
 
 String statusLabel(dynamic s) => s == "paid"
     ? "Lunas"
@@ -61,7 +61,8 @@ class OrderTile extends StatelessWidget {
     return Card(
       child: ListTile(
         onTap: onTap,
-        leading: Icon(Icons.receipt_long, color: statusColor(o["status"])),
+        leading: IconTile(Icons.receipt_long_rounded,
+            color: statusColor(o["status"])),
         title: Row(children: [
           Text("#${o["id"]}",
               style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -201,8 +202,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           : ListView(
                               padding: const EdgeInsets.all(12),
                               children: [
-                                Card(
-                                  color: AppColors.blueBottom,
+                                HeroCard(
                                   child: Padding(
                                     padding: const EdgeInsets.all(16),
                                     child: Row(
@@ -390,7 +390,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   maxLength: 255,
                   decoration: InputDecoration(
                     labelText: paid ? "Alasan (wajib)" : "Alasan (opsional)",
-                    border: const OutlineInputBorder(),
                   ),
                 ),
               ],
@@ -401,7 +400,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 onPressed: () => Navigator.pop(ctx, false),
                 child: const Text("Tidak")),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.red),
               onPressed: () {
                 if (paid && reasonCtrl.text.trim().isEmpty) return;
                 Navigator.pop(ctx, true);
@@ -467,7 +466,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ],
         ),
         body: _error != null
-            ? Center(child: Text("Error: $_error"))
+            ? EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: "Gagal memuat data",
+                subtitle: _error)
             : _o == null
                 ? const Center(child: CircularProgressIndicator())
                 : Bounded(maxWidth: 560, child: _body()),
@@ -553,7 +555,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ),
         if (cancelled)
           Card(
-            color: Colors.red.shade50,
+            color: AppColors.red.withValues(alpha: 0.08),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -561,7 +563,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 children: [
                   const Text("Transaksi dibatalkan",
                       style: TextStyle(
-                          color: Colors.red, fontWeight: FontWeight.bold)),
+                          color: AppColors.red, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text("Alasan: ${o["cancel_reason"] ?? "-"}"),
                   Text(
@@ -582,7 +584,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           const SizedBox(height: 8),
           if (o["can_cancel"] == true)
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.red),
               onPressed: _cancel,
               icon: const Icon(Icons.cancel_outlined),
               label: const Text("Batalkan transaksi"),

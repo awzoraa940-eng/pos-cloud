@@ -20,6 +20,7 @@ import 'package:pos_app/screens/orders.dart';
 import 'package:pos_app/screens/join_branch.dart';
 import 'package:pos_app/screens/login_screen.dart';
 import 'package:pos_app/screens/owner_home.dart';
+import 'package:pos_app/theme.dart';
 
 final _fixtures =
     jsonDecode(File('test/fixtures.json').readAsStringSync()) as Map;
@@ -124,10 +125,7 @@ void main() {
         await http.runWithClient(() async {
           await tester.pumpWidget(MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(
-                useMaterial3: true,
-                colorSchemeSeed: const Color(0xFF1A3A6B),
-                fontFamily: 'Roboto'),
+            theme: buildAppTheme(), // tema yang sama dengan aplikasi
             home: sc.value(),
           ));
           await tester.pumpAndSettle();

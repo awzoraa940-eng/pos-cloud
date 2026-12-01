@@ -22,7 +22,7 @@ String _time(dynamic v) {
 void showSnack(BuildContext context, String msg, {bool error = false}) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(msg),
-    backgroundColor: error ? Colors.red : null,
+    backgroundColor: error ? AppColors.red : null,
   ));
 }
 
@@ -168,11 +168,14 @@ class _BranchesTabState extends State<BranchesTab> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text("Error: $_error"),
-          TextButton(onPressed: _load, child: const Text("Coba lagi")),
-        ]),
+      return EmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: "Gagal memuat data cabang",
+        subtitle: _error,
+        action: FilledButton.icon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh),
+            label: const Text("Coba lagi")),
       );
     }
     if (_data == null) return const Center(child: CircularProgressIndicator());
@@ -192,8 +195,7 @@ class _BranchesTabState extends State<BranchesTab> {
             child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
           children: [
-            Card(
-              color: AppColors.blueBottom,
+            HeroCard(
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -215,18 +217,13 @@ class _BranchesTabState extends State<BranchesTab> {
             ),
             const SizedBox(height: 12),
             if (branches.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text("Belum ada cabang. Tekan \"Tambah Cabang\".",
-                    textAlign: TextAlign.center),
-              ),
+              const EmptyState(
+                  icon: Icons.add_business_rounded,
+                  title: "Belum ada cabang",
+                  subtitle: "Tekan \"Tambah Cabang\" untuk memulai."),
             ...branches.map((b) => Card(
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: AppColors.blueBottom,
-                      foregroundColor: Colors.white,
-                      child: Icon(Icons.storefront),
-                    ),
+                    leading: const IconTile(Icons.storefront_rounded),
                     title: Text(b["name"],
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text.rich(TextSpan(children: [
@@ -239,7 +236,7 @@ class _BranchesTabState extends State<BranchesTab> {
                             text:
                                 "\n${b["pending_cashiers"]} kasir menunggu persetujuan",
                             style: const TextStyle(
-                                color: Colors.orange,
+                                color: AppColors.orange,
                                 fontWeight: FontWeight.bold)),
                     ])),
                     trailing: Text(rupiah(num.parse(b["revenue"].toString())),
@@ -413,7 +410,7 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text("Batal")),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.red),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text("Tolak")),
         ],
@@ -489,7 +486,7 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text("Batal")),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.red),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text("Hapus")),
         ],
@@ -531,7 +528,10 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text("Error: $_error"))
+              ? EmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: "Gagal memuat data",
+                  subtitle: _error)
               : RefreshIndicator(onRefresh: _load, child: _body()),
     );
   }
@@ -544,8 +544,7 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       children: [
         // ---------- Ringkasan cabang ----------
-        Card(
-          color: AppColors.blueBottom,
+        HeroCard(
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -590,14 +589,14 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
           final pending = k["is_pending"] == 1 || k["is_pending"] == true;
           if (pending) {
             return Card(
-              color: Colors.orange.shade50,
+              color: AppColors.orange.withValues(alpha: 0.08),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(0, 4, 8, 8),
                 child: Column(
                   children: [
                     ListTile(
                       leading: const CircleAvatar(
-                        backgroundColor: Colors.orange,
+                        backgroundColor: AppColors.orange,
                         foregroundColor: Colors.white,
                         child: Icon(Icons.hourglass_top),
                       ),
@@ -611,8 +610,8 @@ class _BranchDetailScreenState extends State<BranchDetailScreen> {
                       children: [
                         TextButton(
                           onPressed: () => _rejectCashier(k),
-                          style:
-                              TextButton.styleFrom(foregroundColor: Colors.red),
+                          style: TextButton.styleFrom(
+                              foregroundColor: AppColors.red),
                           child: const Text("Tolak"),
                         ),
                         const SizedBox(width: 8),

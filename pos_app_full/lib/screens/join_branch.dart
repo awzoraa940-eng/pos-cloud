@@ -66,7 +66,6 @@ class _JoinBranchScreenState extends State<JoinBranchScreen> {
         prefixIcon: Icon(icon),
         labelText: label,
         hintText: hint,
-        border: const OutlineInputBorder(),
       );
 
   @override
@@ -118,7 +117,7 @@ class _JoinBranchScreenState extends State<JoinBranchScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
+                  Text(_error!, style: const TextStyle(color: AppColors.red)),
                 ],
                 const SizedBox(height: 20),
                 SizedBox(

@@ -141,7 +141,6 @@ class _CustomerPickerState extends State<_CustomerPicker> {
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
                 hintText: "Cari nama atau no. HP",
-                border: OutlineInputBorder(),
                 isDense: true,
               ),
               onChanged: (_) {
@@ -153,7 +152,10 @@ class _CustomerPickerState extends State<_CustomerPicker> {
           const SizedBox(height: 8),
           Expanded(
             child: _error != null
-                ? Center(child: Text("Error: $_error"))
+                ? EmptyState(
+                    icon: Icons.cloud_off_rounded,
+                    title: "Gagal memuat data",
+                    subtitle: _error)
                 : _list == null
                     ? const Center(child: CircularProgressIndicator())
                     : list.isEmpty
@@ -180,11 +182,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
                             itemBuilder: (_, i) {
                               final c = list[i] as Map;
                               return ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: AppColors.blueBottom,
-                                  foregroundColor: Colors.white,
-                                  child: Text(_initial(c["name"])),
-                                ),
+                                leading: InitialAvatar(c["name"].toString()),
                                 title: Text(c["name"]),
                                 subtitle: Text(c["phone"] ?? "-"),
                                 trailing: _PointsBadge(c["loyalty_points"]),
@@ -198,11 +196,6 @@ class _CustomerPickerState extends State<_CustomerPicker> {
       ),
     );
   }
-}
-
-String _initial(dynamic name) {
-  final s = (name ?? "?").toString().trim();
-  return s.isEmpty ? "?" : s[0].toUpperCase();
 }
 
 class _PointsBadge extends StatelessWidget {
@@ -301,7 +294,6 @@ class _CustomersTabState extends State<CustomersTab> {
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
                   hintText: "Cari nama atau no. HP",
-                  border: OutlineInputBorder(),
                   isDense: true,
                 ),
                 onChanged: (_) {
@@ -346,11 +338,8 @@ class _CustomersTabState extends State<CustomersTab> {
                                   return Card(
                                     child: ListTile(
                                       onTap: () => _open(c),
-                                      leading: CircleAvatar(
-                                        backgroundColor: AppColors.blueBottom,
-                                        foregroundColor: Colors.white,
-                                        child: Text(_initial(c["name"])),
-                                      ),
+                                      leading:
+                                          InitialAvatar(c["name"].toString()),
                                       title: Text(c["name"]),
                                       subtitle: Text(
                                           "${c["phone"] ?? "-"}\n"
@@ -455,7 +444,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         ],
       ),
       body: _error != null
-          ? Center(child: Text("Error: $_error"))
+          ? EmptyState(
+              icon: Icons.cloud_off_rounded,
+              title: "Gagal memuat data",
+              subtitle: _error)
           : c == null
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
@@ -464,8 +456,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     child: ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
-                        Card(
-                          color: AppColors.blueBottom,
+                        HeroCard(
                           child: Padding(
                             padding: const EdgeInsets.all(20),
                             child: Row(children: [

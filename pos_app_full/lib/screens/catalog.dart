@@ -142,7 +142,7 @@ abstract class _CatalogState<T extends StatefulWidget> extends State<T> {
                 onPressed: () => Navigator.pop(ctx, false),
                 child: const Text("Batal")),
             FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.red),
                 onPressed: () => Navigator.pop(ctx, true),
                 child: const Text("Hapus")),
           ],
@@ -158,7 +158,10 @@ abstract class _CatalogState<T extends StatefulWidget> extends State<T> {
   @override
   Widget build(BuildContext context) {
     if (error != null && branches.isEmpty) {
-      return Center(child: Text("Error: $error"));
+      return EmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: "Gagal memuat data",
+          subtitle: error);
     }
     if (loading) return const Center(child: CircularProgressIndicator());
     if (branches.isEmpty) {
@@ -287,8 +290,10 @@ class _MenuTabState extends _CatalogState<MenuTab> {
     final available = item["is_available"] == 1 || item["is_available"] == true;
     return Card(
       child: ListTile(
-        leading: Icon(Icons.local_cafe,
-            color: available ? AppColors.blueBottom : Colors.grey),
+        leading: IconTile(categoryStyle(item["category"]).$1,
+            color: available
+                ? categoryStyle(item["category"]).$2
+                : AppColors.muted),
         title: Text(item["name"],
             style: TextStyle(
                 decoration: available ? null : TextDecoration.lineThrough)),
@@ -307,7 +312,7 @@ class _MenuTabState extends _CatalogState<MenuTab> {
                 style: TextStyle(
                     fontSize: 12,
                     color: (item["num_ingredients"] ?? 0) == 0
-                        ? Colors.orange.shade800
+                        ? AppColors.orange
                         : Colors.black54)),
           ],
         ),
@@ -511,7 +516,10 @@ class _RecipeScreenState extends State<RecipeScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text("Error: $_error"))
+              ? EmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: "Gagal memuat data",
+                  subtitle: _error)
               : Bounded(
                   maxWidth: 640,
                   child: ListView(
@@ -595,7 +603,6 @@ class _RecipeScreenState extends State<RecipeScreen> {
                 isDense: true,
                 labelText: "Jumlah",
                 suffixText: unit,
-                border: const OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -694,14 +701,15 @@ class _StockTabState extends _CatalogState<StockTab> {
     final low = item["low_stock"] == true;
     return Card(
       child: ListTile(
-        leading: Icon(Icons.inventory_2,
-            color: low ? Colors.red : AppColors.blueBottom),
+        leading: IconTile(
+            low ? Icons.warning_amber_rounded : Icons.inventory_2_rounded,
+            color: low ? AppColors.red : AppColors.blueMid),
         title: Text(item["name"]),
         subtitle: Text(
             low
                 ? "Stok menipis! (minimum ${_fmtNum(item["minimum_stock"])})"
                 : "Minimum ${_fmtNum(item["minimum_stock"])} ${item["unit"] ?? ""}",
-            style: TextStyle(color: low ? Colors.red : null)),
+            style: TextStyle(color: low ? AppColors.red : null)),
         onTap: () => _edit(item),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

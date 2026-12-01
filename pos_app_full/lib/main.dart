@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/login_screen.dart';
+import 'theme.dart';
 
 void main() => runApp(const PosApp());
 
@@ -11,11 +12,7 @@ class PosApp extends StatelessWidget {
     return MaterialApp(
       title: 'POS Cloud + CRM',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF1A3A6B),
-        fontFamily: 'Roboto',
-      ),
+      theme: buildAppTheme(),
       home: const LoginScreen(),
     );
   }
