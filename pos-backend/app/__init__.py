@@ -49,7 +49,7 @@ def create_app():
         return jsonify({
             "app": "Sistem Informasi POS Berbasis Cloud + CRM",
             "status": "running",
-            "version": "1.2 (multi-cabang + kode cabang)",
+            "version": "1.3.1 (tampilan baru)",
         })
 
     @app.route("/health")

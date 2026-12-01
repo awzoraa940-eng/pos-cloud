@@ -24,7 +24,15 @@ import 'package:pos_app/theme.dart';
 final _fixtures =
     jsonDecode(File('test/fixtures.json').readAsStringSync()) as Map;
 
+/// Respons galat paksa untuk screenshot bukti pengujian: path -> (status, error).
+final Map<String, (int, String)> _forced = {};
+
 final _mock = MockClient((req) async {
+  final f = _forced[req.url.path];
+  if (f != null) {
+    return http.Response(jsonEncode({'error': f.$2}), f.$1,
+        headers: {'content-type': 'application/json'});
+  }
   final raw = req.url.path;
   final path = raw.replaceAll(RegExp(r'/\d+'), '/:id');
   dynamic body = _fixtures[path];
@@ -56,6 +64,7 @@ final _mock = MockClient((req) async {
 //   Laptop : 2160 x 1350 px (layar logis 1440 x 900)
 const _devices = {
   'hp': (Size(1080, 2220), 3.0),
+  'tablet': (Size(1600, 2400), 2.0),
   'laptop': (Size(2160, 1350), 1.5),
 };
 
@@ -159,6 +168,27 @@ void main() {
     _Shot('17_riwayat_transaksi', () => const OrderHistoryScreen()),
     _Shot('18_struk_dibatalkan', () => const OrderDetailScreen(orderId: 2)),
     _Shot('19_kasir_pelanggan', () => const CustomersScreen()),
+    // ---- bukti pengujian (respons galat dari server) ----
+    _Shot('20_uji_login_gagal', () => const LoginScreen(showDemoHint: false),
+        before: (t) async {
+      _forced['/auth/login'] = (401, 'Email atau password salah');
+      await t.enterText(find.byType(TextField).at(0), 'kasir@coffee.com');
+      await t.enterText(find.byType(TextField).at(1), 'salah123');
+      await _tap(t, find.text('Masuk'));
+      _forced.clear();
+    }),
+    _Shot('21_uji_stok_tidak_cukup', payment, before: (t) async {
+      _forced['/orders'] = (
+        400,
+        'Stok bahan tidak cukup: Bubuk Matcha (butuh 0.04 kg, sisa 0.02 kg)'
+      );
+      await t.enterText(find.byType(TextField).first, '100000');
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Konfirmasi & Bayar'), 300,
+          scrollable: find.byType(Scrollable).first);
+      await _tap(t, find.text('Konfirmasi & Bayar'));
+      _forced.clear();
+    }),
   ];
 
   for (final d in _devices.entries) {
