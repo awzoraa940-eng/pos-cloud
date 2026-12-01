@@ -107,6 +107,7 @@ python migrate.py migrations/001_multi_cabang.sql       # bila belum multi-caban
 python migrate.py migrations/002_menu_stok_per_cabang.sql
 python migrate.py migrations/003_kode_cabang.sql
 python migrate.py migrations/004_crm_resep_riwayat.sql
+python migrate.py migrations/005_resep_mie_goreng.sql
 python seed.py
 ```
 Transaksi lama dipindahkan ke "Cabang 1 - Pusat"; menu & stok lama disalin ke

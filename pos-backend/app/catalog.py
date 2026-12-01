@@ -20,9 +20,11 @@ STOK_DEFAULT = [
     ("Roti",         10, "pcs", 5, 3000),
     ("Patty Daging", 10, "pcs", 5, 8000),
     ("Kentang",      10, "kg", 2, 16000),
+    ("Mie",          40, "bungkus", 10, 3500),
+    ("Telur",        30, "butir", 10, 2000),
 ]
 # Resep 1 porsi: menu -> [(bahan, jumlah dalam satuan bahan)].
-# Menu tanpa resep (mis. Mie Goreng) tidak mengurangi stok.
+# Menu tanpa resep tidak mengurangi stok.
 RESEP_DEFAULT = {
     "Ice Americano":   [("Biji Arabika", 0.018)],
     "Espresso":        [("Biji Arabika", 0.018)],
@@ -31,6 +33,7 @@ RESEP_DEFAULT = {
     "Jus Mangga":      [("Gula", 0.02)],
     "Kentang Goreng":  [("Kentang", 0.2)],
     "Roti isi Daging": [("Roti", 1), ("Patty Daging", 1)],
+    "Mie Goreng":      [("Mie", 1), ("Telur", 1)],
 }
 
 
