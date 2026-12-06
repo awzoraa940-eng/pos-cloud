@@ -5,6 +5,7 @@ import '../theme.dart';
 import 'cashier_home.dart';
 import 'join_branch.dart';
 import 'owner_home.dart';
+import 'register_owner.dart';
 
 class LoginScreen extends StatefulWidget {
   /// Petunjuk akun demo; bawaan hanya tampil saat pengembangan (debug).
@@ -52,6 +53,9 @@ class _LoginScreenState extends State<LoginScreen> {
         context, MaterialPageRoute(builder: (_) => const JoinBranchScreen()));
     if (email != null) _email.text = email;
   }
+
+  void _openRegisterOwner() => Navigator.push(
+      context, MaterialPageRoute(builder: (_) => const RegisterOwnerScreen()));
 
   @override
   Widget build(BuildContext context) {
@@ -201,6 +205,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
                 const Divider(),
                 const SizedBox(height: 6),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: _openRegisterOwner,
+                    icon: const Icon(Icons.storefront_outlined, size: 18),
+                    label: const Text("Punya usaha? Daftar sebagai pemilik"),
+                  ),
+                ),
                 Center(
                   child: TextButton.icon(
                     onPressed: _openJoin,

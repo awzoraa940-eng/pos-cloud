@@ -1016,7 +1016,7 @@ class SuccessScreen extends StatelessWidget {
                           onPressed: () =>
                               openOrderDetail(context, payment["order_id"]),
                           icon: const Icon(Icons.receipt_long_rounded),
-                          label: const Text("Lihat Struk"),
+                          label: const Text("Lihat & Cetak Struk"),
                         ),
                       ),
                     ]),

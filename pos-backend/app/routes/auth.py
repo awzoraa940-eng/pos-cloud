@@ -4,7 +4,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..db import query, execute
 from ..auth_utils import create_token
-from ..join_code import find_branch
+from ..catalog import add_default_catalog
+from ..join_code import find_branch, new_code
 
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -31,6 +32,52 @@ def register():
         (name, email, pw_hash, role),
     )
     return jsonify({"message": "Registrasi berhasil", "user_id": uid}), 201
+
+
+@bp.route("/register-owner", methods=["POST"])
+def register_owner():
+    """Pemilik usaha mendaftar sendiri sekaligus membuat cabang pertamanya.
+
+    Body: name, email, password, business_name, address?, phone?,
+          sample_menu? (true = isi menu & stok contoh coffee shop)
+    Akun langsung aktif; respons berisi token sehingga aplikasi bisa langsung
+    masuk ke dashboard pemilik.
+    """
+    d = request.get_json() or {}
+    name = (d.get("name") or "").strip()
+    email = (d.get("email") or "").strip().lower()
+    password = d.get("password") or ""
+    business = (d.get("business_name") or "").strip()
+    if not all([name, email, password, business]):
+        return jsonify({"error": "Nama, email, password, dan nama usaha "
+                                 "wajib diisi"}), 400
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return jsonify({"error": "Format email tidak valid"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Password minimal 6 karakter"}), 400
+    if query("SELECT id FROM users WHERE email=%s", (email,), fetch="one"):
+        return jsonify({"error": "Email sudah terdaftar"}), 409
+
+    uid = execute(
+        "INSERT INTO users (name, email, password, role) VALUES (%s,%s,%s,'pemilik')",
+        (name, email, generate_password_hash(password)),
+    )
+    bid = execute(
+        "INSERT INTO branches (owner_id, name, address, phone) VALUES (%s,%s,%s,%s)",
+        (uid, business[:100], (d.get("address") or "").strip() or None,
+         (d.get("phone") or "").strip()[:20] or None),
+    )
+    new_code(bid)
+    if d.get("sample_menu"):
+        add_default_catalog(bid)
+
+    user = {"id": uid, "name": name, "email": email, "role": "pemilik",
+            "branch_id": None}
+    return jsonify({
+        "message": "Pendaftaran berhasil",
+        "token": create_token(user),
+        "user": {**user, "branch_name": None},
+    }), 201
 
 
 @bp.route("/join", methods=["POST"])

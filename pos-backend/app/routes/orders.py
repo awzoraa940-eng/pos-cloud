@@ -148,6 +148,7 @@ def order_detail(order_id):
     pelanggan, kasir, cabang, dan info pembatalan. None bila tidak ada."""
     order = query(
         "SELECT o.*, b.name AS branch_name, b.address AS branch_address, "
+        "b.phone AS branch_phone, "
         "u.name AS cashier_name, c.name AS customer_name, "
         "c.phone AS customer_phone, c.loyalty_points AS customer_points, "
         "x.name AS cancelled_by_name "

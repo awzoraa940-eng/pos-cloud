@@ -95,6 +95,14 @@ Struktur: **Pemilik (1) ──< Cabang (N) ──< Kasir (N)**.
   berhasil, stok berkurang `B_j = Σ r_ij × q_i` dan biaya bahan (COGS)
   transaksi dicatat. Transaksi ditolak bila stok tidak cukup; kasir melihat
   label "Sisa N porsi" / "Stok habis". Menu tanpa resep tidak mengurangi stok.
+- **Pendaftaran pemilik usaha.** Di layar login ada "Daftar sebagai pemilik".
+  Pemilik baru mengisi data diri dan nama usaha; usaha itu langsung menjadi
+  cabang pertama (opsional diisi menu & stok contoh coffee shop), lalu pemilik
+  langsung masuk ke dashboard.
+- **Cetak struk / invoice PDF.** Di halaman struk ada tombol "Cetak struk /
+  invoice PDF": struk printer kasir 58 mm / 80 mm, invoice A4, atau unduh /
+  bagikan invoice PDF (WhatsApp, email). Dialog cetak juga menyediakan
+  "Simpan sebagai PDF".
 - **Riwayat & pembatalan transaksi.** Kasir melihat riwayat per tanggal,
   struk lengkap (bisa disalin untuk WhatsApp), dan bisa membatalkan transaksi
   hari ini dengan alasan. Pembatalan transaksi lunas mengembalikan stok dan
@@ -128,6 +136,7 @@ Endpoint baru:
 | POST   | `/branches/<id>/cashiers/<user_id>/approve`| Setujui kasir yang mendaftar dengan kode     |
 | DELETE | `/branches/<id>/cashiers/<user_id>`        | Tolak pendaftaran (hanya yang belum disetujui) |
 | POST   | `/auth/join` (publik)                      | Kasir daftar `{name, email, password, join_code}` |
+| POST   | `/auth/register-owner` (publik)            | Pemilik usaha daftar `{name, email, password, business_name, address, phone, sample_menu}`; cabang pertama dibuat otomatis, respons berisi token |
 | GET    | `/customers?q=`                            | Cari pelanggan + statistik belanja           |
 | PUT    | `/customers/<id>`                          | Ubah pelanggan `{name, phone, email}`        |
 | GET    | `/customers/<id>/history`                  | Riwayat belanja pelanggan (semua cabang)     |
@@ -161,6 +170,8 @@ Cek dengan membuka `http://localhost:5000/health` → harus muncul `{"status":"o
 |-------------|--------|---------------------------------|----------|
 | Auth        | POST   | /auth/register                  | publik   |
 | Auth        | POST   | /auth/login                     | publik   |
+| Auth        | POST   | /auth/register-owner            | publik   |
+| Auth        | POST   | /auth/join                      | publik   |
 | Menu        | GET    | /menu                           | login    |
 | Menu        | GET    | /menu/{id}                      | login    |
 | Menu        | POST   | /menu                           | pemilik  |

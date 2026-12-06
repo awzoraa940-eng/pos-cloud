@@ -57,6 +57,39 @@ class Api {
     throw Exception(data["error"] ?? "Pendaftaran gagal");
   }
 
+  /// Pemilik usaha mendaftar sendiri + cabang pertama. Langsung login.
+  /// sampleMenu: isi menu & stok contoh coffee shop di cabang pertama.
+  static Future<Map<String, dynamic>> registerOwner({
+    required String name,
+    required String email,
+    required String password,
+    required String businessName,
+    String? address,
+    String? phone,
+    bool sampleMenu = false,
+  }) async {
+    final r = await http.post(
+      Uri.parse("$baseUrl/auth/register-owner"),
+      headers: _headers(auth: false),
+      body: jsonEncode({
+        "name": name,
+        "email": email,
+        "password": password,
+        "business_name": businessName,
+        "address": address,
+        "phone": phone,
+        "sample_menu": sampleMenu,
+      }),
+    );
+    final data = jsonDecode(r.body);
+    if (r.statusCode == 201) {
+      _token = data["token"];
+      user = Map<String, dynamic>.from(data["user"]);
+      return data;
+    }
+    throw Exception(data["error"] ?? "Pendaftaran gagal");
+  }
+
   static void logout() {
     _token = null;
     user = null;

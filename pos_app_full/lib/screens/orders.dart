@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/api.dart';
+import '../services/receipt_pdf.dart';
 import '../theme.dart';
 import 'branches.dart' show errText, showSnack;
 
@@ -355,6 +356,66 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  /// Pilih format lalu cetak (dialog cetak sistem juga bisa "Simpan sebagai
+  /// PDF") atau bagikan file PDF-nya.
+  Future<void> _print() async {
+    final choice = await showModalBottomSheet<(ReceiptFormat, bool)>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text("Cetak / unduh struk",
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.receipt_long_rounded),
+            title: const Text("Struk printer kasir 58 mm"),
+            subtitle: const Text("Kertas thermal kecil"),
+            onTap: () => Navigator.pop(ctx, (ReceiptFormat.thermal58, false)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.receipt_rounded),
+            title: const Text("Struk printer kasir 80 mm"),
+            subtitle: const Text("Kertas thermal lebar"),
+            onTap: () => Navigator.pop(ctx, (ReceiptFormat.thermal80, false)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.print_rounded),
+            title: const Text("Cetak invoice A4"),
+            subtitle:
+                const Text("Printer biasa, atau pilih \"Simpan sebagai PDF\""),
+            onTap: () => Navigator.pop(ctx, (ReceiptFormat.invoice, false)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.picture_as_pdf_rounded),
+            title: const Text("Unduh / bagikan invoice PDF"),
+            subtitle: const Text("Kirim lewat WhatsApp, email, atau simpan"),
+            onTap: () => Navigator.pop(ctx, (ReceiptFormat.invoice, true)),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final (format, share) = choice;
+    try {
+      if (share) {
+        await ReceiptPdf.share(_o!, format);
+      } else {
+        await ReceiptPdf.printReceipt(_o!, format);
+      }
+    } catch (e) {
+      if (mounted) {
+        showSnack(context, "Gagal membuat PDF: ${errText(e)}", error: true);
+      }
+    }
+  }
+
   Future<void> _cancel() async {
     final o = _o!;
     final paid = o["status"] == "paid";
@@ -458,6 +519,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           backgroundColor: AppColors.blueBottom,
           foregroundColor: Colors.white,
           actions: [
+            if (_o != null)
+              IconButton(
+                  tooltip: "Cetak / PDF",
+                  onPressed: _print,
+                  icon: const Icon(Icons.print_rounded)),
             if (_o != null)
               IconButton(
                   tooltip: "Salin struk",
@@ -575,6 +641,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
           ),
         const SizedBox(height: 12),
+        ElevatedButton.icon(
+          onPressed: _print,
+          icon: const Icon(Icons.print_rounded),
+          label: const Text("Cetak struk / invoice PDF"),
+        ),
+        const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: _copy,
           icon: const Icon(Icons.copy),
