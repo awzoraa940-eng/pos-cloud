@@ -19,6 +19,7 @@ import 'package:pos_app/screens/orders.dart';
 import 'package:pos_app/screens/join_branch.dart';
 import 'package:pos_app/screens/login_screen.dart';
 import 'package:pos_app/screens/owner_home.dart';
+import 'package:pos_app/screens/register_owner.dart';
 import 'package:pos_app/theme.dart';
 
 final _fixtures =
@@ -102,6 +103,23 @@ Future<void> _tap(WidgetTester t, Finder f) async {
 
 Future<void> _ownerTab(WidgetTester t, String tab) =>
     _tap(t, find.text(tab).last);
+
+Future<void> _fillOwnerForm(WidgetTester t) async {
+  final v = [
+    'Rina Wulandari',
+    'rina@kopisenja.id',
+    'rahasia1',
+    'rahasia1',
+    'Kopi Senja - Pusat',
+    'Jl. Melati No. 12, Bandung',
+    '0812-7788-9900'
+  ];
+  for (var i = 0; i < v.length; i++) {
+    await t.enterText(find.byType(TextField).at(i), v[i]);
+  }
+  FocusManager.instance.primaryFocus?.unfocus();
+  await t.pumpAndSettle();
+}
 
 void main() {
   autoUpdateGoldenFiles = true; // selalu tulis ulang gambar
@@ -189,6 +207,17 @@ void main() {
       await _tap(t, find.text('Konfirmasi & Bayar'));
       _forced.clear();
     }),
+    // ---- v1.4: pendaftaran pemilik & cetak struk ----
+    _Shot('22_daftar_pemilik', () => const RegisterOwnerScreen(),
+        before: _fillOwnerForm),
+    _Shot('22b_daftar_pemilik_bawah', () => const RegisterOwnerScreen(),
+        before: (t) async {
+      await _fillOwnerForm(t);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pumpAndSettle();
+    }),
+    _Shot('23_cetak_struk_pilihan', () => const OrderDetailScreen(orderId: 1),
+        before: (t) => _tap(t, find.byTooltip('Cetak / PDF'))),
   ];
 
   for (final d in _devices.entries) {

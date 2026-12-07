@@ -385,6 +385,7 @@
  ],
  "/orders/:id": {
   "branch_address": "Jl. Merdeka No. 1",
+  "branch_phone": "022-7301234",
   "branch_id": 1,
   "branch_name": "Cabang 1 - Pusat",
   "can_cancel": true,
