@@ -21,13 +21,13 @@ def create_token(user):
     return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
 
 
-def create_challenge_token(user):
+def create_challenge_token(user, jti=None):
     """Token sementara (5 menit) setelah password benar pada akun ber-2FA.
     Hanya bisa ditukar dengan token login lewat POST /auth/login/verify."""
     payload = {
         "user_id": user["id"],
         "purpose": "2fa",
-        "jti": secrets.token_hex(8),
+        "jti": jti or secrets.token_hex(8),
         "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=5),
     }
     return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")

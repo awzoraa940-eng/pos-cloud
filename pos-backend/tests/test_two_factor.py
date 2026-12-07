@@ -48,7 +48,8 @@ class TestAlurDuaFaktor(unittest.TestCase):
         self.u = {"id": 7, "name": "Pemilik", "email": "p@x.com",
                   "password": generate_password_hash("rahasia1"), "role": "pemilik",
                   "is_active": 1, "is_pending": 0, "branch_id": None,
-                  "totp_secret": None, "totp_enabled": 0, "totp_last_step": None}
+                  "totp_secret": None, "totp_enabled": 0, "totp_last_step": None,
+                  "totp_challenge": None, "totp_failed": 0}
         u = self.u
 
         def query(sql, params=None, fetch="all"):
@@ -61,12 +62,17 @@ class TestAlurDuaFaktor(unittest.TestCase):
                 u["totp_last_step"] = params[0]
             elif "SET totp_enabled=1" in sql:
                 u["totp_enabled"] = 1
+            elif "SET totp_challenge=%s, totp_failed=0" in sql:
+                u.update(totp_challenge=params[0], totp_failed=0)
+            elif "SET totp_failed=totp_failed+1" in sql:
+                u["totp_failed"] += 1
+            elif "SET totp_challenge=NULL, totp_failed=0" in sql:
+                u.update(totp_challenge=None, totp_failed=0)
             elif "SET totp_enabled=0" in sql:
                 u.update(totp_enabled=0, totp_secret=None, totp_last_step=None)
 
         self._orig = (auth.query, auth.execute, auth_utils.query)
         auth.query, auth.execute, auth_utils.query = query, execute, query
-        auth._failed.clear()
         self.c = create_app().test_client()
 
     def tearDown(self):
@@ -124,6 +130,23 @@ class TestAlurDuaFaktor(unittest.TestCase):
                  for _ in range(6)]
         self.assertEqual(codes[:5], [401] * 5)
         self.assertEqual(codes[5], 429)
+
+    def test_sesi_lama_tidak_berlaku_setelah_login_ulang(self):
+        """Batas percobaan tidak bisa diakali dengan membuka banyak sesi login."""
+        _, secret = self.aktifkan()
+        ch_lama = self.login()[1]["challenge"]
+        self.login()                                  # sesi baru menggantikan sesi lama
+        code = totp.code_at(secret, totp.current_step() + 1)
+        st, _ = self.post("/auth/login/verify", {"challenge": ch_lama, "code": code})
+        self.assertEqual(st, 401)
+
+    def test_sesi_hanya_sekali_pakai(self):
+        _, secret = self.aktifkan()
+        ch = self.login()[1]["challenge"]
+        code = totp.code_at(secret, totp.current_step() + 1)
+        self.assertEqual(self.post("/auth/login/verify", {"challenge": ch, "code": code})[0], 200)
+        self.u["totp_last_step"] = None
+        self.assertEqual(self.post("/auth/login/verify", {"challenge": ch, "code": code})[0], 401)
 
     def test_matikan_butuh_password_dan_kode(self):
         tok, secret = self.aktifkan()

@@ -23,6 +23,8 @@ CREATE TABLE users (
     totp_secret    VARCHAR(64) NULL,            -- kunci autentikasi dua faktor (pemilik)
     totp_enabled   TINYINT(1) NOT NULL DEFAULT 0, -- 1 = login wajib kode 6 digit
     totp_last_step BIGINT NULL,                 -- langkah kode terakhir (cegah replay)
+    totp_challenge VARCHAR(32) NULL,            -- sesi verifikasi 2FA aktif
+    totp_failed    INT NOT NULL DEFAULT 0,      -- kode salah pada sesi tersebut
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

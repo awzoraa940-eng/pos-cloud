@@ -3,6 +3,8 @@ from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..db import query, execute
+import secrets
+
 import jwt
 from flask import current_app
 
@@ -150,9 +152,14 @@ def login():
         return jsonify({"error": "Akun kasir belum terhubung ke cabang mana pun"}), 403
 
     if user.get("totp_enabled"):
-        # Langkah 2: password benar, minta kode 6 digit dari aplikasi autentikator
+        # Langkah 2: password benar, minta kode 6 digit dari aplikasi autentikator.
+        # Sesi verifikasi disimpan di basis data agar batas percobaan berlaku
+        # untuk semua worker server; sesi lama otomatis tidak berlaku.
+        jti = secrets.token_hex(8)
+        execute("UPDATE users SET totp_challenge=%s, totp_failed=0 WHERE id=%s",
+                (jti, user["id"]))
         return jsonify({"two_factor_required": True,
-                        "challenge": create_challenge_token(user),
+                        "challenge": create_challenge_token(user, jti),
                         "name": user["name"]})
     return _login_response(user)
 
@@ -174,8 +181,7 @@ def _login_response(user):
 # ------------------------------------------------------------------
 # Autentikasi dua faktor (TOTP) untuk akun pemilik
 # ------------------------------------------------------------------
-_MAX_TRIES = 5
-_failed = {}   # jti token tantangan -> jumlah kode salah
+_MAX_TRIES = 5   # percobaan kode salah per sesi login
 
 
 def _check_code(user, code):
@@ -199,17 +205,17 @@ def login_2fa():
         return jsonify({"error": "Sesi verifikasi tidak valid. Silakan login ulang."}), 401
     if data.get("purpose") != "2fa":
         return jsonify({"error": "Sesi verifikasi tidak valid. Silakan login ulang."}), 401
-    jti = data.get("jti")
-    if _failed.get(jti, 0) >= _MAX_TRIES:
-        return jsonify({"error": "Terlalu banyak kode salah. Silakan login ulang."}), 429
-
     user = query("SELECT * FROM users WHERE id=%s", (data.get("user_id"),), fetch="one")
-    if not user or not user["is_active"] or not user.get("totp_enabled"):
+    if (not user or not user["is_active"] or not user.get("totp_enabled")
+            or not data.get("jti") or user.get("totp_challenge") != data.get("jti")):
         return jsonify({"error": "Sesi verifikasi tidak valid. Silakan login ulang."}), 401
+    if (user.get("totp_failed") or 0) >= _MAX_TRIES:
+        return jsonify({"error": "Terlalu banyak kode salah. Silakan login ulang."}), 429
     if not _check_code(user, d.get("code")):
-        _failed[jti] = _failed.get(jti, 0) + 1
+        execute("UPDATE users SET totp_failed=totp_failed+1 WHERE id=%s", (user["id"],))
         return jsonify({"error": "Kode verifikasi salah atau sudah kedaluwarsa"}), 401
-    _failed.pop(jti, None)
+    # sesi verifikasi hanya bisa dipakai sekali
+    execute("UPDATE users SET totp_challenge=NULL, totp_failed=0 WHERE id=%s", (user["id"],))
     return _login_response(user)
 
 

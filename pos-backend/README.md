@@ -122,6 +122,7 @@ python migrate.py migrations/003_kode_cabang.sql
 python migrate.py migrations/004_crm_resep_riwayat.sql
 python migrate.py migrations/005_resep_mie_goreng.sql
 python migrate.py migrations/006_autentikasi_dua_faktor.sql   # v1.5: 2FA pemilik
+python migrate.py migrations/007_sesi_verifikasi_2fa.sql      # v1.5.1
 python seed.py
 ```
 Transaksi lama dipindahkan ke "Cabang 1 - Pusat"; menu & stok lama disalin ke
