@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final res = await Api.login(_email.text.trim(), _pass.text);
+      final res = await Api.login(_email.text.trim(), _pass.text.trim());
       final role = res["user"]["role"];
       if (!mounted) return;
       Navigator.pushReplacement(

@@ -30,14 +30,16 @@ class _RegisterOwnerScreenState extends State<RegisterOwnerScreen> {
     final name = _name.text.trim();
     final email = _email.text.trim();
     final business = _business.text.trim();
+    // spasi di awal/akhir (mis. ikut tersalin) diabaikan, sama seperti saat login
+    final pass = _pass.text.trim();
     String? err;
-    if ([name, email, business, _pass.text].any((s) => s.isEmpty)) {
+    if ([name, email, business, pass].any((s) => s.isEmpty)) {
       err = "Nama, email, password, dan nama usaha wajib diisi";
     } else if (!RegExp(r"^[^@\s]+@[^@\s]+\.[^@\s]+$").hasMatch(email)) {
       err = "Format email tidak valid";
-    } else if (_pass.text.length < 6) {
+    } else if (pass.length < 6) {
       err = "Password minimal 6 karakter";
-    } else if (_pass.text != _pass2.text) {
+    } else if (pass != _pass2.text.trim()) {
       err = "Konfirmasi password tidak sama";
     }
     if (err != null) {
@@ -52,7 +54,7 @@ class _RegisterOwnerScreenState extends State<RegisterOwnerScreen> {
       final res = await Api.registerOwner(
         name: name,
         email: email,
-        password: _pass.text,
+        password: pass,
         businessName: business,
         address: _address.text.trim(),
         phone: _phone.text.trim(),

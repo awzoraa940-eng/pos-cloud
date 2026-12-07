@@ -22,11 +22,13 @@ class _JoinBranchScreenState extends State<JoinBranchScreen> {
     final code = _code.text.trim();
     final name = _name.text.trim();
     final email = _email.text.trim();
-    if ([code, name, email, _pass.text].any((s) => s.isEmpty)) {
+    // spasi di awal/akhir (mis. ikut tersalin) diabaikan, sama seperti saat login
+    final pass = _pass.text.trim();
+    if ([code, name, email, pass].any((s) => s.isEmpty)) {
       setState(() => _error = "Semua kolom wajib diisi");
       return;
     }
-    if (_pass.text.length < 6) {
+    if (pass.length < 6) {
       setState(() => _error = "Password minimal 6 karakter");
       return;
     }
@@ -35,7 +37,7 @@ class _JoinBranchScreenState extends State<JoinBranchScreen> {
       _error = null;
     });
     try {
-      final branch = await Api.joinBranch(name, email, _pass.text, code);
+      final branch = await Api.joinBranch(name, email, pass, code);
       if (!mounted) return;
       await showDialog<void>(
         context: context,

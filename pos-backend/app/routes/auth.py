@@ -10,12 +10,21 @@ from ..join_code import find_branch, new_code
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 
+def _password(data):
+    """Password dari request tanpa spasi di awal/akhir.
+
+    Spasi/enter yang ikut tersalin saat copy-paste membuat login gagal padahal
+    password-nya benar, jadi spasi di tepi diabaikan saat daftar maupun login.
+    """
+    return (data.get("password") or "").strip()
+
+
 @bp.route("/register", methods=["POST"])
 def register():
     data = request.get_json() or {}
     name = data.get("name")
     email = data.get("email")
-    password = data.get("password")
+    password = _password(data)
     role = data.get("role", "kasir")
 
     if not all([name, email, password]):
@@ -46,7 +55,7 @@ def register_owner():
     d = request.get_json() or {}
     name = (d.get("name") or "").strip()
     email = (d.get("email") or "").strip().lower()
-    password = d.get("password") or ""
+    password = _password(d)
     business = (d.get("business_name") or "").strip()
     if not all([name, email, password, business]):
         return jsonify({"error": "Nama, email, password, dan nama usaha "
@@ -90,7 +99,7 @@ def join_branch():
     d = request.get_json() or {}
     name = (d.get("name") or "").strip()
     email = (d.get("email") or "").strip().lower()
-    password = d.get("password") or ""
+    password = _password(d)
     if not all([name, email, password, d.get("join_code")]):
         return jsonify({"error": "Nama, email, password, dan kode cabang wajib diisi"}), 400
     if len(password) < 6:
@@ -113,14 +122,19 @@ def join_branch():
 @bp.route("/login", methods=["POST"])
 def login():
     data = request.get_json() or {}
-    email = data.get("email")
-    password = data.get("password")
+    email = (data.get("email") or "").strip()
+    raw_password = data.get("password") or ""
+    password = raw_password.strip()
 
     if not all([email, password]):
         return jsonify({"error": "email dan password wajib diisi"}), 400
 
     user = query("SELECT * FROM users WHERE email=%s", (email,), fetch="one")
-    if not user or not check_password_hash(user["password"], password):
+    # Password persis seperti diketik tetap diterima (akun lama yang mungkin
+    # dibuat dengan spasi di tepi), selain versi tanpa spasi tepi.
+    if not user or not (check_password_hash(user["password"], password) or
+                        (raw_password != password and
+                         check_password_hash(user["password"], raw_password))):
         return jsonify({"error": "Email atau password salah"}), 401
     if user.get("is_pending"):
         return jsonify({"error": "Pendaftaran Anda masih menunggu persetujuan "

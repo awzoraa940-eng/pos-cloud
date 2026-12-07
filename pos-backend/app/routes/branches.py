@@ -135,7 +135,8 @@ def create_cashier(branch_id):
     """Pemilik membuat akun kasir yang langsung terhubung ke cabang ini."""
     get_owned_branch(branch_id)
     d = request.get_json() or {}
-    name, email, password = d.get("name"), d.get("email"), d.get("password")
+    name, email = d.get("name"), d.get("email")
+    password = (d.get("password") or "").strip()
     if not all([name, email, password]):
         return jsonify({"error": "Nama, email, dan password wajib diisi"}), 400
     if len(password) < 6:
@@ -166,10 +167,11 @@ def update_cashier(branch_id, user_id):
         get_owned_branch(new_branch)  # cabang tujuan juga harus milik pemilik
 
     pw_hash = k["password"]
-    if d.get("password"):
-        if len(d["password"]) < 6:
+    new_pw = (d.get("password") or "").strip()
+    if new_pw:
+        if len(new_pw) < 6:
             return jsonify({"error": "Password minimal 6 karakter"}), 400
-        pw_hash = generate_password_hash(d["password"])
+        pw_hash = generate_password_hash(new_pw)
 
     is_active = int(d.get("is_active", k["is_active"]))
     # mengaktifkan akun yang menunggu persetujuan = menyetujui pendaftarannya
