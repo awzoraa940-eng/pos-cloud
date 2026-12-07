@@ -89,23 +89,23 @@ def profit():
     """Ringkasan laba kotor: Revenue, COGS, Gross Profit (akumulatif).
     Parameter opsional: ?branch_id=.
 
-    Catatan: COGS dihitung dari nilai stok bahan baku yang sudah terpakai.
-    Pada prototipe ini digunakan estimasi sederhana; pada sistem nyata
-    dihitung dari resep tiap menu.
+    COGS diambil dari kolom orders.cogs, yaitu biaya bahan baku yang benar-benar
+    terpakai menurut resep saat transaksi dibayar (Σ B_j × c_j, lihat stock.py).
     """
     scope, sp = branch_scope("o.branch_id")
-    rev = query(f"SELECT COALESCE(SUM(o.total),0) AS revenue FROM orders o "
-                f"WHERE o.status='paid' AND {scope}", sp, fetch="one")
-    revenue = float(rev["revenue"])
-
-    # Estimasi COGS = 35% dari revenue (asumsi margin bahan baku coffee shop).
-    # Ganti dengan perhitungan berbasis resep bila modul resep telah lengkap.
-    cogs = round(revenue * 0.35, 2)
+    r = query(f"SELECT COALESCE(SUM(o.total),0) AS revenue, "
+              f"COALESCE(SUM(o.cogs),0) AS cogs, COUNT(*) AS orders "
+              f"FROM orders o WHERE o.status='paid' AND {scope}", sp, fetch="one")
+    revenue = round(float(r["revenue"]), 2)
+    cogs = round(float(r["cogs"]), 2)
     gross_profit = round(revenue - cogs, 2)
 
     return jsonify({
         "revenue": revenue,
         "cogs": cogs,
         "gross_profit": gross_profit,
+        "gross_margin_percent": round(gross_profit / revenue * 100, 1) if revenue else 0,
+        "orders": int(r["orders"]),
+        "cogs_source": "resep",
         "formula": "G = R - COGS",
     })
