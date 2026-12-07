@@ -9,7 +9,7 @@ Studi kasus: coffee shop.
 | Bagian          | Link |
 |-----------------|------|
 | 🌐 Aplikasi web | https://surely-mint-pelican.eur-1.aiven.app |
-| 📱 APK Android  | [Download POS-Cloud.apk](https://github.com/awzoraa940-eng/pos-cloud/releases/latest/download/POS-Cloud.apk) (versi terbaru: **v1.4**) · [semua versi](https://github.com/awzoraa940-eng/pos-cloud/releases) |
+| 📱 APK Android  | [Download POS-Cloud.apk](https://github.com/awzoraa940-eng/pos-cloud/releases/latest/download/POS-Cloud.apk) (versi terbaru: **v1.5**) · [semua versi](https://github.com/awzoraa940-eng/pos-cloud/releases) |
 | 💻 Source code  | https://github.com/awzoraa940-eng/pos-cloud (repo ini) |
 | 🔌 API backend  | https://surely-mint-pelican.eur-1.aiven.app/api · [daftar endpoint](pos-backend/README.md#5-daftar-endpoint) |
 | 🗄️ Database     | Aiven MySQL 8 (Singapura). Struktur tabel: [`schema.sql`](pos-backend/schema.sql) |
@@ -24,6 +24,7 @@ Silakan minta ke pemilik proyek; akan dikirim lewat jalur pribadi.
 
 | Versi | Tanggal | Perubahan utama |
 |-------|---------|-----------------|
+| [v1.5](https://github.com/awzoraa940-eng/pos-cloud/releases/tag/v1.5) | 7 Des 2026 | **Autentikasi dua faktor (2FA) untuk pemilik**: menu Keamanan Akun (ikon perisai) untuk mengaktifkan kode 6 digit dari Google/Microsoft Authenticator lewat QR code; login pemilik yang mengaktifkannya meminta kode setelah password. Kode hanya berlaku sekali, maksimal 5 kali salah per sesi login. |
 | [v1.4](https://github.com/awzoraa940-eng/pos-cloud/releases/tag/v1.4) | 7 Des 2026 | **Cetak struk & invoice PDF**: struk printer kasir 58/80 mm, invoice A4, atau unduh/bagikan PDF (WhatsApp, email). **Daftar sebagai pemilik usaha**: pemilik baru mendaftar sendiri dari layar login; nama usaha otomatis menjadi cabang pertama (opsional diisi menu & stok contoh). |
 | [v1.3.1](https://github.com/awzoraa940-eng/pos-cloud/releases/tag/v1.3.1) | 1 Des 2026 | Perbaikan: label "Uang pas" dan nominal cepat di halaman pembayaran kini terlihat; tombol Transaksi Baru / Lihat Struk tidak terpotong di HP. |
 | [v1.3](https://github.com/awzoraa940-eng/pos-cloud/releases/tag/v1.3) | 1 Des 2026 | **Tampilan baru**: tema seragam di semua halaman; login dua panel di laptop; dashboard pemilik dengan kartu ringkasan, grafik pendapatan per cabang & produk terlaris; kasir dengan pencarian & filter kategori; halaman pembayaran dan struk lebih rapi. Juga mencakup **CRM pelanggan** (member & poin), **stok otomatis via resep**, **riwayat & pembatalan transaksi**, serta tampilan responsif untuk HP, tablet, dan laptop. |

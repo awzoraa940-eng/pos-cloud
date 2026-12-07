@@ -20,6 +20,7 @@ import 'package:pos_app/screens/join_branch.dart';
 import 'package:pos_app/screens/login_screen.dart';
 import 'package:pos_app/screens/owner_home.dart';
 import 'package:pos_app/screens/register_owner.dart';
+import 'package:pos_app/screens/security.dart';
 import 'package:pos_app/theme.dart';
 
 final _fixtures =
@@ -218,6 +219,22 @@ void main() {
     }),
     _Shot('23_cetak_struk_pilihan', () => const OrderDetailScreen(orderId: 1),
         before: (t) => _tap(t, find.byTooltip('Cetak / PDF'))),
+    // ---- v1.5: autentikasi dua faktor (pemilik) ----
+    _Shot('24_keamanan_akun', () => const SecurityScreen()),
+    _Shot('25_aktifkan_2fa', () => const SecurityScreen(), before: (t) async {
+      await _tap(t, find.text('Aktifkan autentikasi dua faktor'));
+      await t.enterText(find.byType(TextField).last, '482913');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+    }),
+    _Shot('26_login_kode_2fa', () => const LoginScreen(showDemoHint: false),
+        before: (t) async {
+      await t.enterText(find.byType(TextField).at(0), 'pemilik@coffee.com');
+      await t.enterText(find.byType(TextField).at(1), 'rahasia123');
+      await _tap(t, find.text('Masuk'));
+      await t.enterText(find.byType(TextField).last, '482913');
+      await t.pumpAndSettle();
+    }),
   ];
 
   for (final d in _devices.entries) {

@@ -22,6 +22,8 @@ class Api {
   }
 
   // ---------------- AUTH ----------------
+  /// Login langkah 1. Bila akun memakai autentikasi dua faktor, respons berisi
+  /// `two_factor_required: true` dan `challenge`; lanjutkan dengan [login2fa].
   static Future<Map<String, dynamic>> login(
       String email, String password) async {
     final r = await http.post(
@@ -31,12 +33,53 @@ class Api {
     );
     final data = jsonDecode(r.body);
     if (r.statusCode == 200) {
+      if (data["two_factor_required"] == true) {
+        return Map<String, dynamic>.from(data);
+      }
       _token = data["token"];
       user = Map<String, dynamic>.from(data["user"]);
       return data;
     }
     throw Exception(data["error"] ?? "Login gagal");
   }
+
+  /// Login langkah 2: kode 6 digit dari aplikasi autentikator.
+  static Future<Map<String, dynamic>> login2fa(
+      String challenge, String code) async {
+    final r = await http.post(
+      Uri.parse("$baseUrl/auth/login/verify"),
+      headers: _headers(auth: false),
+      body: jsonEncode({"challenge": challenge, "code": code.trim()}),
+    );
+    final data = jsonDecode(r.body);
+    if (r.statusCode == 200) {
+      _token = data["token"];
+      user = Map<String, dynamic>.from(data["user"]);
+      return data;
+    }
+    throw Exception(data["error"] ?? "Verifikasi gagal");
+  }
+
+  // ---------------- AUTENTIKASI DUA FAKTOR (pemilik) ----------------
+  static Future<bool> twoFactorEnabled() async =>
+      (await _get(
+          "/auth/two-factor", "Gagal memuat status keamanan"))["enabled"] ==
+      true;
+
+  /// Kunci baru (belum aktif): {secret, otpauth_uri} untuk QR code.
+  static Future<Map<String, dynamic>> twoFactorSetup() async =>
+      Map<String, dynamic>.from(await _send(
+          "POST", "/auth/two-factor/setup", {}, "Gagal memulai pengaturan"));
+
+  static Future<void> twoFactorEnable(String code) async => await _send("POST",
+      "/auth/two-factor/enable", {"code": code.trim()}, "Gagal mengaktifkan");
+
+  static Future<void> twoFactorDisable(String password, String code) async =>
+      await _send(
+          "POST",
+          "/auth/two-factor/disable",
+          {"password": password.trim(), "code": code.trim()},
+          "Gagal mematikan");
 
   /// Kasir mendaftar sendiri memakai kode cabang dari pemilik.
   /// Mengembalikan nama cabang; akun baru menunggu persetujuan pemilik.

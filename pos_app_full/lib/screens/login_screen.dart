@@ -6,6 +6,7 @@ import 'cashier_home.dart';
 import 'join_branch.dart';
 import 'owner_home.dart';
 import 'register_owner.dart';
+import 'security.dart' show showTwoFactorLogin;
 
 class LoginScreen extends StatefulWidget {
   /// Petunjuk akun demo; bawaan hanya tampil saat pengembangan (debug).
@@ -28,7 +29,15 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final res = await Api.login(_email.text.trim(), _pass.text.trim());
+      var res = await Api.login(_email.text.trim(), _pass.text.trim());
+      if (res["two_factor_required"] == true) {
+        // Akun ber-2FA: minta kode 6 digit dari aplikasi autentikator
+        if (!mounted) return;
+        setState(() => _loading = false);
+        final done = await showTwoFactorLogin(context, res["challenge"]);
+        if (done == null) return;
+        res = done;
+      }
       final role = res["user"]["role"];
       if (!mounted) return;
       Navigator.pushReplacement(

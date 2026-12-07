@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api.dart';
 import '../theme.dart';
 import 'login_screen.dart';
+import 'security.dart';
 import 'branches.dart';
 import 'catalog.dart';
 import 'customers.dart';
@@ -80,6 +81,11 @@ class _OwnerHomeState extends State<OwnerHome> {
           ),
         ]),
         actions: [
+          IconButton(
+              tooltip: "Keamanan akun",
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SecurityScreen())),
+              icon: const Icon(Icons.shield_outlined)),
           IconButton(
               tooltip: "Keluar",
               onPressed: _logout,

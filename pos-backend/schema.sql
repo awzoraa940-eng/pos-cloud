@@ -20,6 +20,9 @@ CREATE TABLE users (
     branch_id  INT NULL,                        -- cabang tempat kasir bertugas (NULL utk pemilik)
     is_active  TINYINT(1) NOT NULL DEFAULT 1,   -- pemilik bisa menonaktifkan akun kasir
     is_pending TINYINT(1) NOT NULL DEFAULT 0,   -- daftar sendiri via kode cabang, menunggu persetujuan
+    totp_secret    VARCHAR(64) NULL,            -- kunci autentikasi dua faktor (pemilik)
+    totp_enabled   TINYINT(1) NOT NULL DEFAULT 0, -- 1 = login wajib kode 6 digit
+    totp_last_step BIGINT NULL,                 -- langkah kode terakhir (cegah replay)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

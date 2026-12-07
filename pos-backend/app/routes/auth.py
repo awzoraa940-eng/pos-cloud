@@ -3,7 +3,11 @@ from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..db import query, execute
-from ..auth_utils import create_token
+import jwt
+from flask import current_app
+
+from .. import totp
+from ..auth_utils import create_token, create_challenge_token, token_required
 from ..catalog import add_default_catalog
 from ..join_code import find_branch, new_code
 
@@ -142,17 +146,124 @@ def login():
     if not user["is_active"]:
         return jsonify({"error": "Akun dinonaktifkan oleh pemilik"}), 403
 
+    if user["role"] == "kasir" and not user["branch_id"]:
+        return jsonify({"error": "Akun kasir belum terhubung ke cabang mana pun"}), 403
+
+    if user.get("totp_enabled"):
+        # Langkah 2: password benar, minta kode 6 digit dari aplikasi autentikator
+        return jsonify({"two_factor_required": True,
+                        "challenge": create_challenge_token(user),
+                        "name": user["name"]})
+    return _login_response(user)
+
+
+def _login_response(user):
     branch_name = None
     if user["branch_id"]:
         b = query("SELECT name FROM branches WHERE id=%s", (user["branch_id"],), fetch="one")
         branch_name = b["name"] if b else None
-    if user["role"] == "kasir" and not user["branch_id"]:
-        return jsonify({"error": "Akun kasir belum terhubung ke cabang mana pun"}), 403
-
-    token = create_token(user)
     return jsonify({
-        "token": token,
+        "token": create_token(user),
         "user": {"id": user["id"], "name": user["name"],
                  "email": user["email"], "role": user["role"],
-                 "branch_id": user["branch_id"], "branch_name": branch_name},
+                 "branch_id": user["branch_id"], "branch_name": branch_name,
+                 "totp_enabled": bool(user.get("totp_enabled"))},
     })
+
+
+# ------------------------------------------------------------------
+# Autentikasi dua faktor (TOTP) untuk akun pemilik
+# ------------------------------------------------------------------
+_MAX_TRIES = 5
+_failed = {}   # jti token tantangan -> jumlah kode salah
+
+
+def _check_code(user, code):
+    """Cek kode TOTP; bila benar, simpan langkahnya agar tidak bisa dipakai ulang."""
+    step = totp.verify(user.get("totp_secret"), code, user.get("totp_last_step"))
+    if step is None:
+        return False
+    execute("UPDATE users SET totp_last_step=%s WHERE id=%s", (step, user["id"]))
+    return True
+
+
+@bp.route("/login/verify", methods=["POST"])
+def login_2fa():
+    d = request.get_json() or {}
+    try:
+        data = jwt.decode(d.get("challenge") or "", current_app.config["SECRET_KEY"],
+                          algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        return jsonify({"error": "Waktu verifikasi habis. Silakan login ulang."}), 401
+    except jwt.InvalidTokenError:
+        return jsonify({"error": "Sesi verifikasi tidak valid. Silakan login ulang."}), 401
+    if data.get("purpose") != "2fa":
+        return jsonify({"error": "Sesi verifikasi tidak valid. Silakan login ulang."}), 401
+    jti = data.get("jti")
+    if _failed.get(jti, 0) >= _MAX_TRIES:
+        return jsonify({"error": "Terlalu banyak kode salah. Silakan login ulang."}), 429
+
+    user = query("SELECT * FROM users WHERE id=%s", (data.get("user_id"),), fetch="one")
+    if not user or not user["is_active"] or not user.get("totp_enabled"):
+        return jsonify({"error": "Sesi verifikasi tidak valid. Silakan login ulang."}), 401
+    if not _check_code(user, d.get("code")):
+        _failed[jti] = _failed.get(jti, 0) + 1
+        return jsonify({"error": "Kode verifikasi salah atau sudah kedaluwarsa"}), 401
+    _failed.pop(jti, None)
+    return _login_response(user)
+
+
+def _me():
+    return query("SELECT * FROM users WHERE id=%s", (request.user["user_id"],), fetch="one")
+
+
+@bp.route("/two-factor", methods=["GET"])
+@token_required(roles=["pemilik"])
+def two_factor_status():
+    return jsonify({"enabled": bool(_me().get("totp_enabled"))})
+
+
+@bp.route("/two-factor/setup", methods=["POST"])
+@token_required(roles=["pemilik"])
+def two_factor_setup():
+    """Buat kunci baru (belum aktif) dan isi QR code untuk aplikasi autentikator."""
+    me = _me()
+    if me.get("totp_enabled"):
+        return jsonify({"error": "Autentikasi dua faktor sudah aktif"}), 400
+    secret = totp.new_secret()
+    execute("UPDATE users SET totp_secret=%s, totp_last_step=NULL WHERE id=%s",
+            (secret, me["id"]))
+    return jsonify({"secret": secret,
+                    "otpauth_uri": totp.provisioning_uri(secret, me["email"])})
+
+
+@bp.route("/two-factor/enable", methods=["POST"])
+@token_required(roles=["pemilik"])
+def two_factor_enable():
+    """Aktifkan 2FA setelah pemilik membuktikan aplikasi autentikatornya benar."""
+    me = _me()
+    if me.get("totp_enabled"):
+        return jsonify({"error": "Autentikasi dua faktor sudah aktif"}), 400
+    if not me.get("totp_secret"):
+        return jsonify({"error": "Mulai pengaturan terlebih dahulu"}), 400
+    if not _check_code(me, (request.get_json() or {}).get("code")):
+        return jsonify({"error": "Kode verifikasi salah. Pastikan jam HP sesuai."}), 400
+    execute("UPDATE users SET totp_enabled=1 WHERE id=%s", (me["id"],))
+    return jsonify({"message": "Autentikasi dua faktor aktif", "enabled": True})
+
+
+@bp.route("/two-factor/disable", methods=["POST"])
+@token_required(roles=["pemilik"])
+def two_factor_disable():
+    """Matikan 2FA: wajib password dan kode yang masih berlaku."""
+    me = _me()
+    d = request.get_json() or {}
+    if not me.get("totp_enabled"):
+        return jsonify({"error": "Autentikasi dua faktor belum aktif"}), 400
+    if not check_password_hash(me["password"], _password(d)):
+        return jsonify({"error": "Password salah"}), 400
+    if not _check_code(me, d.get("code")):
+        return jsonify({"error": "Kode verifikasi salah"}), 400
+    execute("UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_last_step=NULL "
+            "WHERE id=%s", (me["id"],))
+    return jsonify({"message": "Autentikasi dua faktor dimatikan", "enabled": False})

@@ -1,6 +1,7 @@
 """Utilitas autentikasi: token JWT, dekorator proteksi endpoint, dan
 pembatasan akses data per cabang (multi-cabang)."""
 import datetime
+import secrets
 from functools import wraps
 
 import jwt
@@ -16,6 +17,18 @@ def create_token(user):
         "role": user["role"],
         "branch_id": user.get("branch_id"),
         "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=12),
+    }
+    return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
+
+
+def create_challenge_token(user):
+    """Token sementara (5 menit) setelah password benar pada akun ber-2FA.
+    Hanya bisa ditukar dengan token login lewat POST /auth/login/verify."""
+    payload = {
+        "user_id": user["id"],
+        "purpose": "2fa",
+        "jti": secrets.token_hex(8),
+        "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=5),
     }
     return jwt.encode(payload, current_app.config["SECRET_KEY"], algorithm="HS256")
 
@@ -42,6 +55,8 @@ def token_required(roles=None):
             except jwt.ExpiredSignatureError:
                 return jsonify({"error": "Token kedaluwarsa"}), 401
             except jwt.InvalidTokenError:
+                return jsonify({"error": "Token tidak valid"}), 401
+            if data.get("purpose"):          # token tantangan 2FA bukan token login
                 return jsonify({"error": "Token tidak valid"}), 401
 
             user = query("SELECT id, role, branch_id, is_active FROM users WHERE id=%s",

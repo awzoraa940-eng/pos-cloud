@@ -103,6 +103,11 @@ Struktur: **Pemilik (1) ──< Cabang (N) ──< Kasir (N)**.
   invoice PDF": struk printer kasir 58 mm / 80 mm, invoice A4, atau unduh /
   bagikan invoice PDF (WhatsApp, email). Dialog cetak juga menyediakan
   "Simpan sebagai PDF".
+- **Autentikasi dua faktor (pemilik).** Ikon perisai di kanan atas halaman
+  pemilik membuka "Keamanan Akun": pindai QR code dengan Google/Microsoft
+  Authenticator lalu masukkan kode 6 digit. Setelah aktif, login meminta kode
+  setelah password (TOTP RFC 6238, kode sekali pakai, maks. 5 kali salah).
+  Uji: `python -m unittest discover tests -v`.
 - **Riwayat & pembatalan transaksi.** Kasir melihat riwayat per tanggal,
   struk lengkap (bisa disalin untuk WhatsApp), dan bisa membatalkan transaksi
   hari ini dengan alasan. Pembatalan transaksi lunas mengembalikan stok dan
@@ -116,6 +121,7 @@ python migrate.py migrations/002_menu_stok_per_cabang.sql
 python migrate.py migrations/003_kode_cabang.sql
 python migrate.py migrations/004_crm_resep_riwayat.sql
 python migrate.py migrations/005_resep_mie_goreng.sql
+python migrate.py migrations/006_autentikasi_dua_faktor.sql   # v1.5: 2FA pemilik
 python seed.py
 ```
 Transaksi lama dipindahkan ke "Cabang 1 - Pusat"; menu & stok lama disalin ke
@@ -137,6 +143,11 @@ Endpoint baru:
 | DELETE | `/branches/<id>/cashiers/<user_id>`        | Tolak pendaftaran (hanya yang belum disetujui) |
 | POST   | `/auth/join` (publik)                      | Kasir daftar `{name, email, password, join_code}` |
 | POST   | `/auth/register-owner` (publik)            | Pemilik usaha daftar `{name, email, password, business_name, address, phone, sample_menu}`; cabang pertama dibuat otomatis, respons berisi token |
+| POST   | `/auth/login/verify` (publik)              | Login langkah 2 bila 2FA aktif `{challenge, code}` |
+| GET    | `/auth/two-factor`                         | Status 2FA akun pemilik                      |
+| POST   | `/auth/two-factor/setup`                   | Buat kunci baru + isi QR code `{secret, otpauth_uri}` |
+| POST   | `/auth/two-factor/enable`                  | Aktifkan 2FA `{code}`                        |
+| POST   | `/auth/two-factor/disable`                 | Matikan 2FA `{password, code}`               |
 | GET    | `/customers?q=`                            | Cari pelanggan + statistik belanja           |
 | PUT    | `/customers/<id>`                          | Ubah pelanggan `{name, phone, email}`        |
 | GET    | `/customers/<id>/history`                  | Riwayat belanja pelanggan (semua cabang)     |
@@ -172,6 +183,8 @@ Cek dengan membuka `http://localhost:5000/health` → harus muncul `{"status":"o
 | Auth        | POST   | /auth/login                     | publik   |
 | Auth        | POST   | /auth/register-owner            | publik   |
 | Auth        | POST   | /auth/join                      | publik   |
+| Auth        | POST   | /auth/login/verify              | publik   |
+| Auth        | GET/POST | /auth/two-factor[/setup\|enable\|disable] | pemilik |
 | Menu        | GET    | /menu                           | login    |
 | Menu        | GET    | /menu/{id}                      | login    |
 | Menu        | POST   | /menu                           | pemilik  |

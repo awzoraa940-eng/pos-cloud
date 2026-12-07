@@ -1,4 +1,7 @@
 {
+ "/auth/login": {"challenge": "uji", "name": "Pemilik Coffee", "two_factor_required": true},
+ "/auth/two-factor": {"enabled": false},
+ "/auth/two-factor/setup": {"otpauth_uri": "otpauth://totp/POS%20Cloud:pemilik@coffee.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=POS%20Cloud&algorithm=SHA1&digits=6&period=30", "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"},
  "/menu": [
   {
    "branch_id": 1,
